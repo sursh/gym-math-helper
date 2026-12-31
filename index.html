@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Weights helper</title>
-<meta name="claude:search" content="A barbell plate calculator for lifters. Pick the bars and weight plates at each place you train, enter a one rep max, choose percentages, and see which plates go on each side of the bar for every set. Blue header, large condensed numbers and drawn plates. Also called a barbell loader or percentage calculator.">
+<meta name="claude:search" content="A barbell plate calculator for lifters. Pick the bars and weight plates at each gym you use, enter a one rep max, choose percentages, and see which plates go on each side of the bar for every set. Blue header, large condensed numbers and drawn plates. Also called a barbell loader or percentage calculator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Turn your one rep max into sets, and see which plates to load. No login, no tracking.">
 <meta name="theme-color" content="#174ea6">
@@ -27,7 +27,7 @@ button{cursor:pointer;border:0;background:var(--fill);padding:0 14px;touch-actio
 input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px #14161a}
 .main{background:var(--sun);color:#14161a;font-weight:650}
-.soft{color:var(--soft)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.soft{color:var(--soft)}.link{background:none;padding:0;color:var(--soft);text-decoration:underline;text-underline-offset:3px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -65,7 +65,7 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
 </style>
 <main id="lift" hidden>
   <div class="band"><div class="w">
-    <div class="top"><select id="place" aria-label="Where you are lifting"></select><button id="edit">Bars and plates</button></div>
+    <div class="top"><select id="place" aria-label="Gym"></select><button id="edit">Edit this gym</button></div>
     <div class="lab"><label for="max">One rep max</label><div class="seg" role="group" aria-label="Units"><button id="u-lb">lb</button><button id="u-kg">kg</button></div></div>
     <div class="max"><button id="dn" aria-label="Lower max by 5">−</button><input id="max" type="number" inputmode="decimal" min="0" max="2000" step="any"><button id="up" aria-label="Raise max by 5">+</button></div>
     <div id="bars" class="row"></div>
@@ -96,24 +96,24 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
 .bar .main{flex:1;min-height:52px;font-size:18px}.bar .main:disabled{opacity:.45}
 </style>
 <main id="start" hidden>
-  <div class="band"><div class="w"><h1>Where do you lift?</h1><p style="margin-top:8px">Pick the closest match. You can change every bar and plate next.</p></div></div>
-  <div class="w pad" style="padding-top:0"><div class="tpl" id="tpl"></div><div class="row" style="margin-top:16px"><button id="cancel">Cancel</button><button id="torestore1">Restore a backup</button></div>
-  <p class="soft" style="margin-top:20px">Everything is saved in this browser only.</p></div>
+  <div class="band"><div class="w"><h1>Set up a new gym</h1><p style="margin-top:8px">Pick the closest match. You can change every bar and plate next.</p></div></div>
+  <div class="w pad" style="padding-top:0"><div class="tpl" id="tpl"></div><button id="cancel" style="margin-top:16px">Cancel</button>
+  <p class="soft" style="margin-top:20px">Everything is saved in this browser only.</p><button id="torestore1" class="link">Restore a backup</button></div>
 </main>
 
 <main id="setup" hidden>
-  <div class="band"><div class="w"><h1>Bars and plates</h1><p style="margin-top:8px">Tap what's there. Only these show up when you load the bar.</p></div></div>
+  <div class="band"><div class="w"><h1>Edit this gym</h1><p style="margin-top:8px">Tap the bars and plates it has. Only these show up when you load the bar.</p></div></div>
   <div class="w" style="padding-bottom:32px">
-    <h2><label for="name">Name of this place</label></h2><input id="name" maxlength="40" style="width:100%;margin-top:8px" autocomplete="off">
+    <h2><label for="name">Gym name</label></h2><input id="name" maxlength="40" style="width:100%;margin-top:8px" autocomplete="off">
     <h2>Bars</h2><div class="row opts" id="barlist"></div>
     <form class="row opts" id="barform"><label for="bw">Different bar</label><input id="bw" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="Weight" required style="width:96px"><select id="bu" aria-label="Bar unit"><option>lb</option><option>kg</option></select><button>Add</button></form>
     <h2>Plates</h2><p class="soft">Set how many pairs you have if they run out. One pair puts one plate on each side.</p>
     <div id="platelist"></div>
     <form class="row opts" id="plateform"><label for="pw">Different plate</label><input id="pw" type="number" inputmode="decimal" min="0.1" max="200" step="any" placeholder="Weight" required style="width:96px"><select id="pu" aria-label="Plate unit"><option>lb</option><option>kg</option></select><button>Add</button></form>
-    <h2>Backup</h2><p class="soft" id="bkhelp">Copy a link that holds all your places, your max and your percentages. Keep it somewhere safe, like your notes.</p>
+    <h2>Backup</h2><p class="soft" id="bkhelp">Copy a link that holds all your gyms, your max and your percentages. Keep it somewhere safe, like your notes.</p>
     <div class="row opts"><button id="copy">Copy backup link</button><button id="torestore2">Restore a backup</button></div>
     <p id="copied" role="status" style="margin-top:10px" hidden></p><input id="bktext" readonly aria-label="Your backup" style="width:100%;margin-top:8px" hidden>
-    <div class="row" style="margin-top:36px"><button id="another">Add another place</button><button id="del">Delete this place</button></div>
+    <div class="row" style="margin-top:36px"><button id="another">Add another gym</button><button id="del">Delete this gym</button></div>
   </div>
   <div class="bar"><div class="w row"><button class="main" id="go">Start lifting</button></div></div>
 </main>
@@ -153,8 +153,8 @@ const TPL=[
  {n:'Start empty',name:'My gym',d:'Pick everything yourself',bars:[],p:{}}];
 
 const plate=key=>{const [g,w]=key.split(':'),u=g==='sb'?'kg':g;return{key,g,w:+w,u,kg:kg(+w,u)}};
-const look=p=>{const k=p.kg; // colours follow competition bumper plates
- return k>23?['#c9252d','#fff']:k>18?['#1d57b5','#fff']:k>14?['#f2b90c','#14161a']:k>9?['#23804a','#fff']:k>6?['#5d4796','#fff']:k>4?['#d9dadc','#14161a']:k>2?['#d8643a','#14161a']:k>1?['#3f7f93','#fff']:['#6d7178','#fff']};
+const look=p=>{const k=p.kg; // big plates follow competition colours; none is grey, so none blends into the bar
+ return k>23?['#c9252d','#fff']:k>18?['#1d57b5','#fff']:k>14?['#f2b90c','#14161a']:k>9?['#23804a','#fff']:k>6?['#5d4796','#fff']:k>4?['#b5367c','#fff']:k>2?['#d8643a','#14161a']:k>1?['#3f7f93','#fff']:['#85573d','#fff']};
 
 /* Saved state */
 const fresh=()=>({v:1,places:[],place:null,unit:'lb',max:100,pcts:[60,70,80,90],open:true,done:{day:'',set:[]}});
@@ -204,7 +204,7 @@ const TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 /* Lifting screen */
 function lift(){
   const g=here(); if(S.done.day!==today())undone();
-  $('place').innerHTML=S.places.map(p=>`<option value="${esc(p.id)}"${p===g?' selected':''}>${esc(p.name)}</option>`).join('')+'<option value="+">Add another place…</option>';
+  $('place').innerHTML=S.places.map(p=>`<option value="${esc(p.id)}"${p===g?' selected':''}>${esc(p.name)}</option>`).join('')+'<option value="+">Add another gym…</option>';
   ['lb','kg'].forEach(u=>$('u-'+u).setAttribute('aria-pressed',S.unit===u));
   if(document.activeElement!==$('max'))$('max').value=S.max||'';
   $('bars').innerHTML=g.bars.length>1?`<div class="seg" role="group" aria-label="Bar">${g.bars.map(b=>`<button data-bar="${esc(b.k)}" aria-pressed="${b.k===g.bar}">${exact(b.w)} ${b.u}</button>`).join('')}</div><span>bar</span>`:`<span>${esc(g.bars[0].n)} bar, ${exact(g.bars[0].w)} ${g.bars[0].u}</span>`.replace('Smartbar bar','Smartbar');
@@ -242,7 +242,7 @@ function setup(){
     return `<h3>${title}</h3><div class="discs">${all.map(w=>{const key=id+':'+w,on=key in g.plates,p=plate(key),[c,t]=look(p),n=g.plates[key];
       return `<div><button class="disc" id="d-${key}" data-d="${key}" aria-pressed="${on}" style="--c:${c};--t:${t}">${exact(w)}<small>${p.u}</small></button>${on?`<select id="n-${key}" data-n="${key}" aria-label="Pairs of ${exact(w)} ${p.u}"><option value="0">Plenty</option>${[1,2,3,4,5,6].map(i=>`<option value="${i}"${n===i?' selected':''}>${i} pair${i>1?'s':''}</option>`).join('')}</select>`:''}</div>`}).join('')}</div>`}).join('');
   $('go').disabled=!g.bars.length; $('go').textContent=g.bars.length?'Start lifting':'Pick at least one bar';
-  $('del').textContent='Delete this place'; delete $('del').dataset.sure;
+  $('del').textContent='Delete this gym'; delete $('del').dataset.sure;
   if(f&&$(f))$(f).focus({preventScroll:true});
 }
 const changed=()=>{save();setup()};
