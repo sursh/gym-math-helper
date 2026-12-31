@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Weights helper</title>
-<meta name="claude:search" content="A barbell plate calculator for lifters. Pick the bars and weight plates at each gym you use, enter a one rep max, choose percentages, and see which plates go on each side of the bar for every set. Blue header, large condensed numbers and drawn plates. Also called a barbell loader or percentage calculator.">
+<meta name="claude:search" content="A barbell plate calculator for lifters. Pick the bars and weight plates at each gym you use, enter a one rep max, choose percentages, and see which plates go on each side of the bar for every set. A dark gym strip, a blue panel for the max and percentages, large condensed numbers and drawn plates. Also called a barbell loader or percentage calculator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Turn your one rep max into sets, and see which plates to load. No login, no tracking.">
 <meta name="theme-color" content="#174ea6">
@@ -35,22 +35,23 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
 
 <style>
 .band{background:var(--band);color:#fff;padding-block:20px 24px}
-.band button,.band select{background:#ffffff24;color:#fff;border:0}
-.band option{color:#14161a;background:#fff}
-.top{display:flex;gap:8px;margin-bottom:20px}.top select{flex:1;font-weight:650}
+.band button{background:#ffffff24;color:#fff;border:0}
+.gym{background:light-dark(#22252b,#0a0b0d);color:#c6cad1}.gym .w{display:flex;justify-content:space-between;gap:12px;padding-block:6px}
+.gym select,.gym button{background:none;border:0;padding:0}.gym select{flex:0 1 auto;max-width:60%;text-overflow:ellipsis}.gym option{color:#14161a;background:#fff}
+.gym button{flex:none;text-decoration:underline;text-underline-offset:3px}
+.band form input{background:#ffffff24;border-color:#ffffff59;color:#fff}
 .max{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;align-items:center;margin-top:4px}
 .max input{font:700 72px/1 var(--num);height:88px;text-align:center;background:none;border:0;border-bottom:3px solid var(--sun);border-radius:0;color:#fff;padding:0;width:100%;appearance:textfield;-moz-appearance:textfield}
 .max input::-webkit-inner-spin-button{appearance:none}
 .max>button{height:56px;font-size:26px;padding:0}
 .lab{display:flex;justify-content:space-between;align-items:center}
 .seg{display:flex}.seg button{border-radius:0;min-width:48px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
-.seg button[aria-pressed=true],#bars [aria-pressed=true]{background:#fff;color:#143c80;font-weight:650}
-.sec{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:24px 0 8px}
-.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-bottom:12px}
-.chips button,.opts button{border:1px solid var(--line);background:none}
+.seg button[aria-pressed=true],.chips [aria-pressed=true]{background:#fff;color:#143c80;font-weight:650}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin:10px 0 12px}
+.opts button{border:1px solid var(--line);background:none}
 .chips button{font:700 21px/1 var(--num);padding:0}
-.chips [aria-pressed=true],.opts [aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
-#bars{margin-top:18px}
+.opts [aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+#sets{margin-top:16px}
 .set{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:2px 12px;padding-block:18px;border-top:1px solid var(--line)}
 .set:last-child{border-bottom:1px solid var(--line)}
 .set .big{font:700 46px/1 var(--num)}.set .big small{font-size:22px}
@@ -64,18 +65,19 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
 .pad{padding-block:28px 40px}
 </style>
 <main id="lift" hidden>
+  <div class="gym"><div class="w"><select id="place" aria-label="Gym"></select><button id="edit">Edit this gym</button></div></div>
   <div class="band"><div class="w">
-    <div class="top"><select id="place" aria-label="Gym"></select><button id="edit">Edit this gym</button></div>
     <div class="lab"><label for="max">One rep max</label><div class="seg" role="group" aria-label="Units"><button id="u-lb">lb</button><button id="u-kg">kg</button></div></div>
     <div class="max"><button id="dn" aria-label="Lower max by 5">−</button><input id="max" type="number" inputmode="decimal" min="0" max="2000" step="any"><button id="up" aria-label="Raise max by 5">+</button></div>
-    <div id="bars" class="row" role="group" aria-label="Bar"></div>
-  </div></div>
-  <div class="w pad" style="padding-top:0">
-    <div class="sec"><h1>Today's sets</h1><button id="pick"></button></div>
+    <div class="lab" style="margin-top:20px;gap:12px"><span>Percentages <b id="picked"></b></span><button id="pick" aria-controls="pcts"></button></div>
     <div id="pcts" hidden>
       <div class="chips" id="chips"></div>
-      <form class="row" id="pcform" style="margin-bottom:20px"><label for="pc">Another percentage</label><input id="pc" type="number" inputmode="decimal" min="1" max="150" step="any" style="width:84px"><button>Add</button></form>
+      <form class="row" id="pcform"><label for="pc">Another percentage</label><input id="pc" type="number" inputmode="decimal" min="1" max="150" step="any" style="width:84px"><button>Add</button></form>
     </div>
+  </div></div>
+  <div class="w pad" style="padding-top:24px">
+    <h1>Today's sets</h1>
+    <div id="bars" class="row opts" role="group" aria-label="Bar"></div>
     <div id="sets"></div>
     <p class="soft" id="bkhelp" style="margin-top:28px">Your gyms are saved in this browser only. Keep a backup link in your notes in case they get cleared.</p>
     <button id="copy" class="link">Copy backup link</button>
@@ -210,8 +212,10 @@ function lift(){
   $('place').innerHTML=S.places.map(p=>`<option value="${esc(p.id)}"${p===g?' selected':''}>${esc(p.name)}</option>`).join('')+'<option value="+">Add another gym…</option>';
   ['lb','kg'].forEach(u=>$('u-'+u).setAttribute('aria-pressed',S.unit===u));
   if(document.activeElement!==$('max'))$('max').value=S.max||'';
-  $('bars').innerHTML='<span>Bar</span>'+(g.bars.length>1?g.bars.map(b=>`<button data-bar="${esc(b.k)}" aria-pressed="${b.k===g.bar}">${esc(barName(b))}</button>`).join(''):`<span>${esc(barName(g.bars[0]))}</span>`);
-  $('pick').textContent=S.open?'Done picking':'Change sets'; $('pick').setAttribute('aria-expanded',S.open); $('pcts').hidden=!S.open;
+  $('bars').hidden=g.bars.length<2;
+  $('bars').innerHTML=g.bars.map(b=>`<button data-bar="${esc(b.k)}" aria-pressed="${b.k===g.bar}">${esc(barName(b))}</button>`).join('');
+  $('pick').textContent=S.open?'Done':'Change'; $('pick').setAttribute('aria-expanded',S.open); $('pcts').hidden=!S.open;
+  $('picked').textContent=S.open||!S.pcts.length?'':[...S.pcts].sort((a,b)=>a-b).join(', ')+'%';
   const all=new Set(S.pcts); for(let i=40;i<=100;i+=5)all.add(i);
   $('chips').innerHTML=[...all].sort((a,b)=>a-b).map(p=>`<button id="p${p}" data-p="${p}" aria-pressed="${S.pcts.includes(p)}">${p}%</button>`).join('');
   sets();
@@ -228,7 +232,7 @@ function sets(){
 }
 
 /* Setup screens */
-const show=v=>{['lift','start','setup','restore'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0);({lift,start,setup,restore})[v]()};
+const show=v=>{['lift','start','setup','restore'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0);document.querySelector('meta[name=theme-color]').content=v==='lift'?'#22252b':'#174ea6';({lift,start,setup,restore})[v]()};
 function start(){
   $('cancel').hidden=!S.places.length;$('torestore1').hidden=!!S.places.length;
   $('tpl').innerHTML=TPL.map((t,i)=>{let x=16;const d=Object.keys(t.p).map(plate).slice(0,4).map(p=>{const H=20+Math.sqrt(p.kg)*8,r=`<rect x="${x}" y="${32-H/2}" width="13" height="${H}" rx="3" fill="${look(p)[0]}"/>`;x+=15;return r}).join('');
