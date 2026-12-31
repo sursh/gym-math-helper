@@ -44,7 +44,7 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
 .max>button{height:56px;font-size:26px;padding:0}
 .lab{display:flex;justify-content:space-between;align-items:center}
 .seg{display:flex}.seg button{border-radius:0;min-width:48px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
-.seg button[aria-pressed=true]{background:#fff;color:#143c80;font-weight:650}
+.seg button[aria-pressed=true],#bars [aria-pressed=true]{background:#fff;color:#143c80;font-weight:650}
 .sec{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:24px 0 8px}
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-bottom:12px}
 .chips button,.opts button{border:1px solid var(--line);background:none}
@@ -68,7 +68,7 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
     <div class="top"><select id="place" aria-label="Gym"></select><button id="edit">Edit this gym</button></div>
     <div class="lab"><label for="max">One rep max</label><div class="seg" role="group" aria-label="Units"><button id="u-lb">lb</button><button id="u-kg">kg</button></div></div>
     <div class="max"><button id="dn" aria-label="Lower max by 5">−</button><input id="max" type="number" inputmode="decimal" min="0" max="2000" step="any"><button id="up" aria-label="Raise max by 5">+</button></div>
-    <div id="bars" class="row"></div>
+    <div id="bars" class="row" role="group" aria-label="Bar"></div>
   </div></div>
   <div class="w pad" style="padding-top:0">
     <div class="sec"><h1>Today's sets</h1><button id="pick"></button></div>
@@ -77,6 +77,9 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
       <form class="row" id="pcform" style="margin-bottom:20px"><label for="pc">Another percentage</label><input id="pc" type="number" inputmode="decimal" min="1" max="150" step="any" style="width:84px"><button>Add</button></form>
     </div>
     <div id="sets"></div>
+    <p class="soft" id="bkhelp" style="margin-top:28px">Your gyms are saved in this browser only. Keep a backup link in your notes in case they get cleared.</p>
+    <button id="copy" class="link">Copy backup link</button>
+    <p id="copied" role="status" hidden></p><input id="bktext" readonly aria-label="Your backup" style="width:100%;margin-top:8px" hidden>
   </div>
 </main>
 
@@ -102,20 +105,17 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
 </main>
 
 <main id="setup" hidden>
-  <div class="band"><div class="w"><h1>Edit this gym</h1><p style="margin-top:8px">Tap the bars and plates it has. Only these show up when you load the bar.</p></div></div>
+  <div class="band"><div class="w"><h1>Edit this gym</h1></div></div>
   <div class="w" style="padding-bottom:32px">
     <h2><label for="name">Gym name</label></h2><input id="name" maxlength="40" style="width:100%;margin-top:8px" autocomplete="off">
     <h2>Bars</h2><div class="row opts" id="barlist"></div>
-    <form class="row opts" id="barform"><label for="bw">Different bar</label><input id="bw" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="Weight" required style="width:96px"><select id="bu" aria-label="Bar unit"><option>lb</option><option>kg</option></select><button>Add</button></form>
-    <h2>Plates</h2><p class="soft">Set how many pairs you have if they run out. One pair puts one plate on each side.</p>
+    <form class="row opts" id="barform"><label for="bn" style="width:100%">Add a different bar</label><input id="bn" maxlength="24" placeholder="Nickname" aria-label="Bar nickname, optional" autocomplete="off" style="flex:1 1 150px"><input id="bw" aria-label="Bar weight" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="Weight" required style="width:96px"><select id="bu" aria-label="Bar unit"><option>lb</option><option>kg</option></select><button>Add</button></form>
+    <h2>Plates</h2>
     <div id="platelist"></div>
     <form class="row opts" id="plateform"><label for="pw">Different plate</label><input id="pw" type="number" inputmode="decimal" min="0.1" max="200" step="any" placeholder="Weight" required style="width:96px"><select id="pu" aria-label="Plate unit"><option>lb</option><option>kg</option></select><button>Add</button></form>
-    <h2>Backup</h2><p class="soft" id="bkhelp">Copy a link that holds all your gyms, your max and your percentages. Keep it somewhere safe, like your notes.</p>
-    <div class="row opts"><button id="copy">Copy backup link</button><button id="torestore2">Restore a backup</button></div>
-    <p id="copied" role="status" style="margin-top:10px" hidden></p><input id="bktext" readonly aria-label="Your backup" style="width:100%;margin-top:8px" hidden>
-    <div class="row" style="margin-top:36px"><button id="another">Add another gym</button><button id="del">Delete this gym</button></div>
+    <div class="row" style="margin-top:36px"><button id="del">Delete this gym</button></div>
   </div>
-  <div class="bar"><div class="w row"><button class="main" id="go">Start lifting</button></div></div>
+  <div class="bar"><div class="w row"><button class="main" id="go">Done editing</button></div></div>
 </main>
 
 <main id="restore" hidden>
@@ -131,6 +131,7 @@ const $=i=>document.getElementById(i), LB=.45359237, KEY='weights-helper-v1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const kg=(w,u)=>u==='lb'?w*LB:w;
 const fmt=n=>String(+n.toFixed(1)), exact=n=>String(+(+n).toFixed(3));
+const barName=b=>`${b.n} (${exact(b.w)}${b.u})`;
 const uid=()=>Math.random().toString(36).slice(2,9);
 const today=()=>new Date().toDateString();
 
@@ -160,6 +161,7 @@ const look=p=>{const k=p.kg; // big plates follow competition colours; none is g
 const fresh=()=>({v:1,places:[],place:null,unit:'lb',max:100,pcts:[60,70,80,90],open:true,done:{day:'',set:[]}});
 let S=fresh();
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.v===1&&Array.isArray(o.places))S=Object.assign(fresh(),o)}catch(e){}
+S.places.forEach(p=>p.bars.forEach(b=>{if(b.n==='My')b.n='My bar'})); // bars added before nicknames
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const here=()=>S.places.find(p=>p.id===S.place)||S.places[0];
 const undone=()=>{S.done={day:today(),set:[]}};
@@ -204,10 +206,11 @@ const TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 /* Lifting screen */
 function lift(){
   const g=here(); if(S.done.day!==today())undone();
+  $('copied').hidden=$('bktext').hidden=true;
   $('place').innerHTML=S.places.map(p=>`<option value="${esc(p.id)}"${p===g?' selected':''}>${esc(p.name)}</option>`).join('')+'<option value="+">Add another gym…</option>';
   ['lb','kg'].forEach(u=>$('u-'+u).setAttribute('aria-pressed',S.unit===u));
   if(document.activeElement!==$('max'))$('max').value=S.max||'';
-  $('bars').innerHTML=g.bars.length>1?`<div class="seg" role="group" aria-label="Bar">${g.bars.map(b=>`<button data-bar="${esc(b.k)}" aria-pressed="${b.k===g.bar}">${exact(b.w)} ${b.u}</button>`).join('')}</div><span>bar</span>`:`<span>${esc(g.bars[0].n)} bar, ${exact(g.bars[0].w)} ${g.bars[0].u}</span>`.replace('Smartbar bar','Smartbar');
+  $('bars').innerHTML='<span>Bar</span>'+(g.bars.length>1?g.bars.map(b=>`<button data-bar="${esc(b.k)}" aria-pressed="${b.k===g.bar}">${esc(barName(b))}</button>`).join(''):`<span>${esc(barName(g.bars[0]))}</span>`);
   $('pick').textContent=S.open?'Done picking':'Change sets'; $('pick').setAttribute('aria-expanded',S.open); $('pcts').hidden=!S.open;
   const all=new Set(S.pcts); for(let i=40;i<=100;i+=5)all.add(i);
   $('chips').innerHTML=[...all].sort((a,b)=>a-b).map(p=>`<button id="p${p}" data-p="${p}" aria-pressed="${S.pcts.includes(p)}">${p}%</button>`).join('');
@@ -227,21 +230,20 @@ function sets(){
 /* Setup screens */
 const show=v=>{['lift','start','setup','restore'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0);({lift,start,setup,restore})[v]()};
 function start(){
-  $('cancel').hidden=!S.places.length;
+  $('cancel').hidden=!S.places.length;$('torestore1').hidden=!!S.places.length;
   $('tpl').innerHTML=TPL.map((t,i)=>{let x=16;const d=Object.keys(t.p).map(plate).slice(0,4).map(p=>{const H=20+Math.sqrt(p.kg)*8,r=`<rect x="${x}" y="${32-H/2}" width="13" height="${H}" rx="3" fill="${look(p)[0]}"/>`;x+=15;return r}).join('');
     return `<button data-i="${i}"><svg viewBox="0 0 84 64" aria-hidden="true"><rect y="29" width="84" height="6" rx="2" fill="var(--steel)"/>${d}</svg><span><b>${t.n}</b>${t.d}</span></button>`}).join('');
 }
 function setup(){
   const g=here(),f=document.activeElement&&document.activeElement.id;
   if(f!=='name')$('name').value=g.name;
-  $('copied').hidden=$('bktext').hidden=true;
   const bars=[...BARS,...g.bars.filter(b=>!BARS.some(c=>c.k===b.k))];
-  $('barlist').innerHTML=bars.map(b=>`<button id="b-${esc(b.k)}" data-b="${esc(b.k)}" aria-pressed="${g.bars.some(x=>x.k===b.k)}">${esc(b.n)}, ${exact(b.w)} ${b.u}</button>`).join('');
+  $('barlist').innerHTML=bars.map(b=>`<button id="b-${esc(b.k)}" data-b="${esc(b.k)}" aria-pressed="${g.bars.some(x=>x.k===b.k)}">${esc(barName(b))}</button>`).join('');
   $('platelist').innerHTML=GROUPS.map(([id,title,ws])=>{
     const all=[...new Set([...ws,...Object.keys(g.plates).map(plate).filter(p=>p.g===id).map(p=>p.w)])].sort((a,b)=>b-a);
     return `<h3>${title}</h3><div class="discs">${all.map(w=>{const key=id+':'+w,on=key in g.plates,p=plate(key),[c,t]=look(p),n=g.plates[key];
       return `<div><button class="disc" id="d-${key}" data-d="${key}" aria-pressed="${on}" style="--c:${c};--t:${t}">${exact(w)}<small>${p.u}</small></button>${on?`<select id="n-${key}" data-n="${key}" aria-label="Pairs of ${exact(w)} ${p.u}"><option value="0">Plenty</option>${[1,2,3,4,5,6].map(i=>`<option value="${i}"${n===i?' selected':''}>${i} pair${i>1?'s':''}</option>`).join('')}</select>`:''}</div>`}).join('')}</div>`}).join('');
-  $('go').disabled=!g.bars.length; $('go').textContent=g.bars.length?'Start lifting':'Pick at least one bar';
+  $('go').disabled=!g.bars.length; $('go').textContent=g.bars.length?'Done editing':'Pick at least one bar';
   $('del').textContent='Delete this gym'; delete $('del').dataset.sure;
   if(f&&$(f))$(f).focus({preventScroll:true});
 }
@@ -257,14 +259,13 @@ $('name').oninput=e=>{here().name=e.target.value.trim()||'My gym';save()};
 $('barlist').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const g=here(),k=b.dataset.b;
   if(g.bars.some(x=>x.k===k))g.bars=g.bars.filter(x=>x.k!==k);else g.bars.push({...BARS.find(x=>x.k===k)});
   if(!g.bars.some(x=>x.k===g.bar))g.bar=g.bars[0]?g.bars[0].k:null;changed()};
-$('barform').onsubmit=e=>{e.preventDefault();const w=+$('bw').value;if(!(w>=0&&w<=200)||$('bw').value==='')return;const g=here(),b={k:'c'+uid(),n:'My',w,u:$('bu').value};g.bars.push(b);if(!g.bar)g.bar=b.k;$('bw').value='';changed()};
+$('barform').onsubmit=e=>{e.preventDefault();const w=+$('bw').value;if(!(w>=0&&w<=200)||$('bw').value==='')return;const g=here(),b={k:'c'+uid(),n:$('bn').value.trim()||'My bar',w,u:$('bu').value};g.bars.push(b);if(!g.bar)g.bar=b.k;$('bw').value=$('bn').value='';changed()};
 $('platelist').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const p=here().plates,k=b.dataset.d;if(k in p)delete p[k];else p[k]=k.startsWith('sb')?1:ANY;changed()};
 $('platelist').onchange=e=>{if(e.target.dataset.n){here().plates[e.target.dataset.n]=+e.target.value;save()}};
 $('plateform').onsubmit=e=>{e.preventDefault();const w=+(+$('pw').value).toFixed(3);if(!(w>=.1&&w<=200))return;here().plates[$('pu').value+':'+w]=ANY;$('pw').value='';changed()};
-$('another').onclick=()=>show('start');
 $('del').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to delete';return}
   S.places=S.places.filter(p=>p!==here());S.place=S.places[0]?S.places[0].id:null;undone();save();show(!S.places.length?'start':here().bars.length?'lift':'setup')};
-$('go').onclick=()=>{undone();save();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});show('lift')};
+$('go').onclick=()=>{save();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});show('lift')};
 
 $('place').onchange=e=>{if(e.target.value==='+')return show('start');S.place=e.target.value;undone();save();show(here().bars.length?'lift':'setup')};
 $('edit').onclick=()=>show('setup');
@@ -289,20 +290,22 @@ const home=()=>show(!S.places.length?'start':here().bars.length?'lift':'setup');
 const framed=window.top!==window; // inside another page the address isn't ours to link to, so copy only the code
 const num=(x,lo,hi)=>typeof x==='number'&&x>=lo&&x<=hi;
 function pack(){
-  const o={v:1,u:S.unit,m:S.max,s:S.pcts,i:Math.max(0,S.places.indexOf(here())),p:S.places.map(p=>[p.name,p.bars.map(b=>BARS.some(c=>c.k===b.k)?b.k:[b.n,b.w,b.u]),p.bars.findIndex(b=>b.k===p.bar),p.plates])};
+  const o={v:1,u:S.unit,i:Math.max(0,S.places.indexOf(here())),p:S.places.map(p=>[p.name,p.bars.map(b=>BARS.some(c=>c.k===b.k)?b.k:[b.n,b.w,b.u]),p.bars.findIndex(b=>b.k===p.bar),p.plates])};
   return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 function unpack(text){ // null unless every part checks out
   try{
     const t=text.replace(/\s/g,'').split('backup=').pop().replace(/-/g,'+').replace(/_/g,'/');
     const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0))));
-    if(o.v!==1||!['lb','kg'].includes(o.u)||!num(o.m,0,2000)||!o.s.every(x=>num(x,1,150))||!o.p.length)return null;
+    if(o.v!==1||!['lb','kg'].includes(o.u)||!o.p.length)return null;
     const places=o.p.map(([name,bs,bi,pl])=>{
-      const bars=bs.map(b=>{if(typeof b==='string')return{...BARS.find(c=>c.k===b)};if(!num(b[1],0,200)||!['lb','kg'].includes(b[2]))throw 0;return{k:'c'+uid(),n:String(b[0]).slice(0,40),w:b[1],u:b[2]}});
+      const bars=bs.map(b=>{if(typeof b==='string')return{...BARS.find(c=>c.k===b)};if(!num(b[1],0,200)||!['lb','kg'].includes(b[2]))throw 0;return{k:'c'+uid(),n:b[0]==='My'?'My bar':String(b[0]).slice(0,40),w:b[1],u:b[2]}});
       if(bars.some(b=>!b.k))throw 0; const plates={};
       Object.entries(pl).forEach(([k,n])=>{if(!/^(lb|kg|sb):\d+(\.\d+)?$/.test(k)||!num(plate(k).w,.1,200)||!Number.isInteger(n)||n<0||n>6)throw 0;plates[k]=n});
       return{id:uid(),name:String(name).slice(0,40)||'My gym',bars,bar:(bars[bi]||bars[0]||{k:null}).k,plates}});
-    return{...fresh(),places,place:(places[o.i]||places[0]).id,unit:o.u,max:o.m,pcts:[...new Set(o.s)],open:false};
+    // today's max and percentages stay as they are; the unit only comes along into an empty app
+    const swap=!S.places.length&&o.u!==S.unit;
+    return{...S,places,place:(places[o.i]||places[0]).id,done:{day:today(),set:[]},...(swap?{unit:o.u,max:fresh().max}:{})};
   }catch(e){return null}
 }
 let got=null;
@@ -312,15 +315,15 @@ function check(){
   $('found').textContent=!t?'':!got?"That doesn't look like a complete backup. Check that you copied all of it.":`Found: ${got.places.map(p=>p.name).join(', ')}.`+(S.places.length?` This replaces what's saved here now (${S.places.map(p=>p.name).join(', ')}).`:'');
 }
 $('paste').oninput=check;
-$('torestore1').onclick=$('torestore2').onclick=()=>show('restore');
+$('torestore1').onclick=()=>show('restore');
 $('norestore').onclick=home;
 $('dorestore').onclick=()=>{if(got){S=got;save();home()}};
-if(framed){$('copy').textContent='Copy backup code';$('bkhelp').textContent=$('bkhelp').textContent.replace('a link','a code')}
+if(framed){$('copy').textContent='Copy backup code';$('bkhelp').textContent=$('bkhelp').textContent.replace('link','code')}
 $('copy').onclick=async()=>{
   const text=framed?pack():location.href.split('#')[0]+'#backup='+pack(),box=$('bktext');let ok=true;
   try{await navigator.clipboard.writeText(text)}catch(e){ok=false}
   box.value=text;box.hidden=$('copied').hidden=false;
-  $('copied').textContent=ok?'Copied. Make a new one if you change your setup.':"Couldn't copy it for you. Copy the text below.";
+  $('copied').textContent=ok?'Copied. It covers all your gyms. Make a new one if you change them.':"Couldn't copy it for you. Copy the text below.";
   if(!ok){box.focus();box.select()}
 };
 function fromLink(){
