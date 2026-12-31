@@ -44,9 +44,8 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 <style>
 .band{background:var(--band);color:#fff;padding-block:24px 16px}
 .band button{background:#ffffff24;color:#fff;border:0}
-.gym{background:light-dark(#22252b,#0a0b0d);color:#c6cad1}.gym .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-block:6px}
-.gym select,.gym button{background:none;border:0;padding:0}.gym select{flex:0 1 auto;max-width:max(60%,10rem);text-overflow:ellipsis}.gym option{color:#14161a;background:#fff}
-.gym button{flex:none;text-decoration:underline;text-underline-offset:3px}
+.gym{background:light-dark(#22252b,#0a0b0d);color:#c6cad1}.gym .w{padding-block:6px}
+.gym select{background:none;border:0;padding:0;max-width:100%;text-overflow:ellipsis}.gym option,.which option{color:#14161a;background:#fff}
 .band form input{background:#ffffff24;border-color:#ffffff59;color:#fff}
 /* "1RM: 405 lb" on one line, all at one size (--fs): 3.5rem, or whatever lets the line fit. --n is how many digits to
    leave room for, at least 4 so + and − stay put while tapping. The number is a closed box so it reads as a field to type in */
@@ -95,7 +94,7 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 .pad{padding-block:28px 40px}
 </style>
 <main id="lift" hidden>
-  <div class="gym"><div class="w"><select id="place" aria-label="Gym"></select><button id="edit">Edit this gym</button></div></div>
+  <div class="gym"><div class="w"><select id="place" aria-label="Gym"></select></div></div>
   <div class="band"><div class="w">
     <div class="maxbox"><div class="max"><button id="up" aria-label="Raise max by 5"><svg class="pm" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10M6 1v10"/></svg></button><label for="max">1RM:</label><input id="max" aria-label="1RM, your one-rep max" type="number" inputmode="decimal" min="0" max="2000" step="any"><div class="seg" role="group" aria-label="Units"><button id="u-lb">lb</button><button id="u-kg">kg</button></div><button id="dn" aria-label="Lower max by 5"><svg class="pm" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10"/></svg></button></div></div>
     <button id="pick" class="fold" aria-controls="pcts"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l7 5-7 5z" fill="currentColor"/></svg><span id="picked"></span></button>
@@ -108,9 +107,6 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
     <div id="barbox"><h2>Barbell</h2><div id="bars" class="row opts" role="group" aria-label="Barbell"></div></div>
     <h1>Today's sets</h1>
     <div id="sets"></div>
-    <p class="soft" id="bkhelp" style="margin-top:28px">Your gyms are saved in this browser only. Keep a backup link in your notes in case they get cleared.</p>
-    <button id="copy" class="link">Copy backup link</button>
-    <p id="copied" role="status" hidden></p><input id="bktext" readonly aria-label="Your backup" style="width:100%;margin-top:8px" hidden>
   </div>
 </main>
 
@@ -126,6 +122,9 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 .discs select{width:4.875rem;font-size:max(16px,1rem);padding:0 4px}
 #setup h2{margin:32px 0 4px}#setup h3{font-size:1rem;margin:20px 0 0}
 .opts{margin-top:12px}
+.which{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.which select{flex:1 1 10rem;max-width:24rem;min-height:52px;font:700 1.625rem/1.2 var(--num);color:#fff;border:2px solid #fff;padding:0 40px 0 12px;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background:#0000002e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='M1 3.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center/14px}
+.which option{font:1rem system-ui,sans-serif}
 .bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-block:12px max(12px,env(safe-area-inset-bottom,0px))}
 .bar .main{flex:1;min-height:52px;font-size:1.125rem}.bar .main:disabled{opacity:.45}
 </style>
@@ -136,7 +135,7 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 </main>
 
 <main id="setup" hidden>
-  <div class="band"><div class="w"><h1>Edit this gym</h1></div></div>
+  <div class="band"><div class="w which"><h1><label for="which">Edit Gym:</label></h1><select id="which"></select></div></div>
   <div class="w" style="padding-bottom:32px">
     <h2><label for="name">Gym name</label></h2><input id="name" maxlength="40" style="width:100%;margin-top:8px" autocomplete="off">
     <h2>Bars</h2><div class="row opts" id="barlist"></div>
@@ -147,6 +146,18 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
     <div class="row" style="margin-top:36px"><button id="del">Delete this gym</button></div>
   </div>
   <div class="bar"><div class="w row"><button class="main" id="go">Done editing</button></div></div>
+</main>
+
+<main id="backup" hidden>
+  <div class="band"><div class="w"><h1>Back up gym data</h1></div></div>
+  <div class="w pad">
+    <p id="bkhelp">Your gyms are saved in this browser only. Keep a backup link in your notes in case they get cleared.</p>
+    <button id="copy" class="main" style="margin-top:16px;min-height:52px">Copy backup link</button>
+    <p id="copied" role="status" style="margin-top:12px" hidden></p><input id="bktext" readonly aria-label="Your backup" style="width:100%;margin-top:8px" hidden>
+    <h2 style="margin-top:36px">Already have a backup?</h2>
+    <button id="torestore2" style="margin-top:12px">Restore a backup</button>
+    <div style="margin-top:36px;padding-top:20px;border-top:1px solid var(--line)"><button id="bkdone">Done</button></div>
+  </div>
 </main>
 
 <main id="restore" hidden>
@@ -195,6 +206,8 @@ try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.v===1&&Array.isArray(o
 S.places.forEach(p=>p.bars.forEach(b=>{if(b.n==='My')b.n='My bar'})); // bars added before nicknames
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const here=()=>S.places.find(p=>p.id===S.place)||S.places[0];
+let editing=null; // the gym open on the Edit Gym page; it can differ from the one you're lifting at
+const edited=()=>S.places.find(p=>p.id===editing)||here();
 const undone=()=>{S.done={day:today(),set:[]}};
 
 /* Every load one side can hold, up to `top` kg, using the fewest plates for each.
@@ -250,11 +263,12 @@ function pic(list,{W:wide,grip:GRIP,len}){
 }
 const TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
 
+const gymList=g=>S.places.map(p=>`<option value="${esc(p.id)}"${p===g?' selected':''}>${esc(p.name)}</option>`).join('');
+
 /* Lifting screen */
 function lift(){
   const g=here(); if(S.done.day!==today())undone();
-  $('copied').hidden=$('bktext').hidden=true;
-  $('place').innerHTML=S.places.map(p=>`<option value="${esc(p.id)}"${p===g?' selected':''}>${esc(p.name)}</option>`).join('')+'<option value="+">Add another gym…</option>';
+  $('place').innerHTML=gymList(g)+'<hr><option value="+">Add new gym…</option><option value="edit">Edit gyms…</option><option value="backup">Back up gym data…</option>';
   ['lb','kg'].forEach(u=>$('u-'+u).setAttribute('aria-pressed',S.unit===u));
   if(document.activeElement!==$('max'))$('max').value=S.max||''; roomy();
   $('barbox').hidden=g.bars.length<2;
@@ -277,14 +291,15 @@ function sets(){
 }
 
 /* Setup screens */
-const show=v=>{['lift','start','setup','restore'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0);document.querySelector('meta[name=theme-color]').content=v==='lift'?'#22252b':'#174ea6';({lift,start,setup,restore})[v]()};
+const show=v=>{if(v!=='setup')editing=null;['lift','start','setup','backup','restore'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0);document.querySelector('meta[name=theme-color]').content=v==='lift'?'#22252b':'#174ea6';({lift,start,setup,backup,restore})[v]()};
 function start(){
   $('cancel').hidden=!S.places.length;$('torestore1').hidden=!!S.places.length;
   $('tpl').innerHTML=TPL.map((t,i)=>{let x=16;const d=Object.keys(t.p).map(plate).slice(0,4).map(p=>{const H=20+Math.sqrt(p.kg)*8,r=`<rect x="${x}" y="${32-H/2}" width="13" height="${H}" rx="3" fill="${look(p)[0]}"/>`;x+=15;return r}).join('');
     return `<button data-i="${i}"><svg viewBox="0 0 84 64" aria-hidden="true"><rect y="29" width="84" height="6" rx="2" fill="var(--steel)"/>${d}</svg><span><b>${t.n}</b>${t.d}</span></button>`}).join('');
 }
 function setup(){
-  const g=here(),f=document.activeElement&&document.activeElement.id;
+  const g=edited(),f=document.activeElement&&document.activeElement.id;
+  $('which').innerHTML=gymList(g);
   if(f!=='name')$('name').value=g.name;
   const bars=[...BARS,...g.bars.filter(b=>!BARS.some(c=>c.k===b.k))];
   $('barlist').innerHTML=bars.map(b=>`<button id="b-${esc(b.k)}" data-b="${esc(b.k)}" aria-pressed="${g.bars.some(x=>x.k===b.k)}">${esc(barName(b))}</button>`).join('');
@@ -304,20 +319,20 @@ $('tpl').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const t=T
   if(!S.places.length&&t.u&&t.u!==S.unit)S.unit=t.u;
   const p={id:uid(),name,bars,bar:bars[0]?bars[0].k:null,plates:{...t.p}};S.places.push(p);S.place=p.id;undone();save();show('setup')};
 $('cancel').onclick=()=>show(here().bars.length?'lift':'setup');
-$('name').oninput=e=>{here().name=e.target.value.trim()||'My gym';save()};
-$('barlist').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const g=here(),k=b.dataset.b;
+$('which').onchange=e=>{editing=e.target.value;$('name').value=edited().name;$('bn').value=$('bw').value=$('pw').value='';setup()};
+$('name').oninput=e=>{edited().name=e.target.value.trim()||'My gym';$('which').innerHTML=gymList(edited());save()};
+$('barlist').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const g=edited(),k=b.dataset.b;
   if(g.bars.some(x=>x.k===k))g.bars=g.bars.filter(x=>x.k!==k);else g.bars.push({...BARS.find(x=>x.k===k)});
   if(!g.bars.some(x=>x.k===g.bar))g.bar=g.bars[0]?g.bars[0].k:null;changed()};
-$('barform').onsubmit=e=>{e.preventDefault();const w=+$('bw').value;if(!(w>=0&&w<=200)||$('bw').value==='')return;const g=here(),b={k:'c'+uid(),n:$('bn').value.trim()||'My bar',w,u:$('bu').value};g.bars.push(b);if(!g.bar)g.bar=b.k;$('bw').value=$('bn').value='';changed()};
-$('platelist').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const p=here().plates,k=b.dataset.d;if(k in p)delete p[k];else p[k]=k.startsWith('sb')?1:ANY;changed()};
-$('platelist').onchange=e=>{if(e.target.dataset.n){here().plates[e.target.dataset.n]=+e.target.value;save()}};
-$('plateform').onsubmit=e=>{e.preventDefault();const w=+(+$('pw').value).toFixed(3);if(!(w>=.1&&w<=200))return;here().plates[$('pu').value+':'+w]=ANY;$('pw').value='';changed()};
+$('barform').onsubmit=e=>{e.preventDefault();const w=+$('bw').value;if(!(w>=0&&w<=200)||$('bw').value==='')return;const g=edited(),b={k:'c'+uid(),n:$('bn').value.trim()||'My bar',w,u:$('bu').value};g.bars.push(b);if(!g.bar)g.bar=b.k;$('bw').value=$('bn').value='';changed()};
+$('platelist').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const p=edited().plates,k=b.dataset.d;if(k in p)delete p[k];else p[k]=k.startsWith('sb')?1:ANY;changed()};
+$('platelist').onchange=e=>{if(e.target.dataset.n){edited().plates[e.target.dataset.n]=+e.target.value;save()}};
+$('plateform').onsubmit=e=>{e.preventDefault();const w=+(+$('pw').value).toFixed(3);if(!(w>=.1&&w<=200))return;edited().plates[$('pu').value+':'+w]=ANY;$('pw').value='';changed()};
 $('del').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to delete';return}
-  S.places=S.places.filter(p=>p!==here());S.place=S.places[0]?S.places[0].id:null;undone();save();show(!S.places.length?'start':here().bars.length?'lift':'setup')};
-$('go').onclick=()=>{save();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});show('lift')};
+  const gone=edited(),was=here();S.places=S.places.filter(p=>p!==gone);if(gone===was){S.place=S.places[0]?S.places[0].id:null;undone()}editing=null;save();home()};
+$('go').onclick=()=>{save();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});editing=null;home()};
 
-$('place').onchange=e=>{if(e.target.value==='+')return show('start');S.place=e.target.value;undone();save();show(here().bars.length?'lift':'setup')};
-$('edit').onclick=()=>show('setup');
+$('place').onchange=e=>{if(e.target.value==='+')return show('start');if(e.target.value==='edit')return show('setup');if(e.target.value==='backup')return show('backup');S.place=e.target.value;undone();save();show(here().bars.length?'lift':'setup')};
 const setMax=v=>{S.max=Math.min(2000,Math.max(0,+v||0));undone();save();sets()};
 const roomy=()=>$('max').parentElement.style.setProperty('--n',Math.max(4,$('max').value.length)); // room for its digits
 $('max').oninput=e=>{setMax(e.target.value);roomy()};
@@ -359,15 +374,18 @@ function unpack(text){ // null unless every part checks out
     return{...S,places,place:(places[o.i]||places[0]).id,done:{day:today(),set:[]},...(swap?{unit:o.u,max:fresh().max}:{})};
   }catch(e){return null}
 }
-let got=null;
+function backup(){$('copied').hidden=$('bktext').hidden=true}
+let got=null,back=home; // back: where Cancel on the restore screen goes
 function restore(){got=null;$('paste').value='';check()}
 function check(){
   const t=$('paste').value.trim();got=t?unpack(t):null;$('dorestore').disabled=!got;
   $('found').textContent=!t?'':!got?"That doesn't look like a complete backup. Check that you copied all of it.":`Found: ${got.places.map(p=>p.name).join(', ')}.`+(S.places.length?` This replaces what's saved here now (${S.places.map(p=>p.name).join(', ')}).`:'');
 }
 $('paste').oninput=check;
-$('torestore1').onclick=()=>show('restore');
-$('norestore').onclick=home;
+$('torestore1').onclick=()=>{back=home;show('restore')};
+$('torestore2').onclick=()=>{back=()=>show('backup');show('restore')};
+$('bkdone').onclick=home;
+$('norestore').onclick=()=>back();
 $('dorestore').onclick=()=>{if(got){S=got;save();home()}};
 if(framed){$('copy').textContent='Copy backup code';$('bkhelp').textContent=$('bkhelp').textContent.replace('link','code')}
 $('copy').onclick=async()=>{
@@ -381,7 +399,7 @@ function fromLink(){
   if(!location.hash.startsWith('#backup='))return false;
   const t=location.hash;history.replaceState(null,'',location.pathname+location.search);
   const o=unpack(t);if(o&&!S.places.length){S=o;save();return false}
-  show('restore');$('paste').value=t.slice(8);check();return true;
+  back=home;show('restore');$('paste').value=t.slice(8);check();return true;
 }
 addEventListener('hashchange',fromLink);
 if(!fromLink())home();
