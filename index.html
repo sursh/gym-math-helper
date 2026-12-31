@@ -28,7 +28,8 @@ if(navigator.maxTouchPoints&&CSS.supports('font','-apple-system-body')){f();addE
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 h1,h2{font-family:var(--num);font-weight:700;line-height:1.05;margin:0}
 h1{font-size:2.25rem}h2{font-size:1.625rem}p{margin:0}
-.w{max-width:760px;margin:auto;padding-inline:16px}
+/* side margins: 16px up to 375px wide, then growing with the screen to 28px at 415px */
+.w{--side:clamp(16px,16px + (100vw - 375px)*.3,28px);max-width:784px;margin:auto;padding-inline:var(--side)}
 button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:8px}
 button{cursor:pointer;border:0;background:var(--fill);padding:0 14px;touch-action:manipulation}
 input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:var(--bg);padding:0 10px}
@@ -66,7 +67,7 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 /* one shared grid, so the sums line up; only the bar's column flexes, and the bar sits against its sum */
 #sets{margin-top:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:clamp(8px,2vw,14px)}
 #sets>*{grid-column:1/-1}
-.set{display:grid;grid-template-columns:subgrid;align-items:center;padding-block:16px;border-top:1px solid var(--line)}
+.set{display:grid;grid-template-columns:subgrid;align-items:center;padding-block:clamp(16px,var(--side),24px);border-top:1px solid var(--line)}
 .set:last-child{border-bottom:1px solid var(--line)}
 .todo,.got{display:grid;grid-template-rows:minmax(44px,auto) 2.5rem minmax(44px,auto)} /* same rows both sides, so the two weights share a line */
 .wt{font:700 1.75rem/2.5rem var(--num);white-space:nowrap}.wt small{font-size:1.125rem;line-height:1}
@@ -76,7 +77,8 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 .todo svg{width:1.1875rem;opacity:0}
 .done i{background:var(--sun);border-color:var(--sun);color:#14161a}.done i svg{opacity:1}
 .done .todo em,.done .todo .wt,.done .load{opacity:.45}
-.load{padding-left:clamp(4px,2vw,16px)}.load svg{max-width:100%;height:auto;display:block;margin-left:auto}
+.load{padding-left:min(var(--side) - 4px,20px)} /* the gap between target and load stays wider than any gap inside either */
+.load svg{max-width:100%;height:auto;display:block;margin-left:auto}
 .got{text-align:center}.got button{padding:0;display:grid;place-items:center}.got button:disabled{opacity:.35}.got svg{width:18px}
 #lift .pad{container-type:inline-size} /* rem here, so big text switches layout as readily as a small screen */
 @container (max-width:28rem){.wt{font-size:1.5625rem}.wt small{font-size:1rem}.todo{grid-template-columns:1.625rem auto;column-gap:6px}.todo i{width:1.625rem;height:1.625rem}}
