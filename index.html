@@ -54,14 +54,18 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
 #sets{margin-top:16px}
 .set{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:2px 12px;padding-block:18px;border-top:1px solid var(--line)}
 .set:last-child{border-bottom:1px solid var(--line)}
-.set .big{font:700 46px/1 var(--num)}.set .big small{font-size:22px}
-.set .pc{font:700 24px/1 var(--num);margin-right:12px;color:var(--soft)}
-.set svg{grid-column:1/-1;width:100%;height:auto;max-height:170px;display:block;margin-top:8px}
-.set .load{grid-column:1/-1;font-size:18px;font-weight:600}
+.set .goal{font:700 24px/48px var(--num)}
+.set .pic{grid-column:1/-1;width:100%;height:auto;max-height:170px;display:block;margin-block:6px}
+.set .got{grid-column:1/-1;display:flex;align-items:center;gap:8px}.got p{flex:1;line-height:1.25}
+.got b{font:700 42px/1 var(--num);margin-right:6px;white-space:nowrap}.got span{display:inline-block}
+.got button{width:52px;height:48px;padding:0;display:grid;place-items:center}.got button:disabled{opacity:.35}.got svg{width:18px}
+.fold{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:16px}.band .fold{background:none;padding:0}
+.fold svg{width:13px;flex:none;transition:transform .15s}.fold[aria-expanded=true] svg{transform:rotate(90deg)}
+#barbox{margin-bottom:28px}
 .set .tick{width:56px;height:48px;border:2px solid var(--line);background:none;padding:0;display:grid;place-items:center}
-.set .tick svg{width:26px;margin:0;opacity:0}
+.set .tick svg{width:26px;opacity:0}
 .done .tick{background:var(--sun);border-color:var(--sun);color:#14161a}.done .tick svg{opacity:1}
-.done>:not(.tick){opacity:.42}
+.done>:not(.tick){opacity:.42}.done .got button{visibility:hidden}
 .pad{padding-block:28px 40px}
 </style>
 <main id="lift" hidden>
@@ -69,15 +73,15 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
   <div class="band"><div class="w">
     <div class="lab"><label for="max">One rep max</label><div class="seg" role="group" aria-label="Units"><button id="u-lb">lb</button><button id="u-kg">kg</button></div></div>
     <div class="max"><button id="dn" aria-label="Lower max by 5">−</button><input id="max" type="number" inputmode="decimal" min="0" max="2000" step="any"><button id="up" aria-label="Raise max by 5">+</button></div>
-    <div class="lab" style="margin-top:20px;gap:12px"><span>Percentages <b id="picked"></b></span><button id="pick" aria-controls="pcts"></button></div>
+    <button id="pick" class="fold" aria-controls="pcts"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l7 5-7 5z" fill="currentColor"/></svg>Percentages <b id="picked"></b></button>
     <div id="pcts" hidden>
       <div class="chips" id="chips"></div>
       <form class="row" id="pcform"><label for="pc">Another percentage</label><input id="pc" type="number" inputmode="decimal" min="1" max="150" step="any" style="width:84px"><button>Add</button></form>
     </div>
   </div></div>
   <div class="w pad" style="padding-top:24px">
+    <div id="barbox"><h2>Barbell</h2><div id="bars" class="row opts" role="group" aria-label="Barbell"></div></div>
     <h1>Today's sets</h1>
-    <div id="bars" class="row opts" role="group" aria-label="Bar"></div>
     <div id="sets"></div>
     <p class="soft" id="bkhelp" style="margin-top:28px">Your gyms are saved in this browser only. Keep a backup link in your notes in case they get cleared.</p>
     <button id="copy" class="link">Copy backup link</button>
@@ -186,22 +190,24 @@ function solve(place,bar,targets){ // targets in kg
   const bk=kg(bar.w,bar.u),slots=bar.slots||60;
   const plates=Object.keys(place.plates).map(plate).filter(p=>(p.g==='sb')===(bar.k==='smart')).sort((a,b)=>b.kg-a.kg);
   plates.forEach(p=>p.max=Math.min(place.plates[p.key]||MANY,slots));
-  const most=Math.max(0,...targets.map(t=>(t-bk)/2)),top=Math.min(bar.cap||1e9,most+(plates[0]?plates[0].kg:0));
-  const r=reach(plates,top,slots); let hi=0; r.sum.forEach(s=>{if(s>hi)hi=s});
+  const most=Math.max(0,...targets.map(t=>(t-bk)/2)),top=Math.min(bar.cap||1e9,most+(plates[0]?2*plates[0].kg:0)+.5),gap=(S.unit==='lb'?LB/2:.25)-.006;
+  const r=reach(plates,top,slots);
   return targets.map(t=>{const half=(t-bk)/2; let best=0,bd=1e9;
     for(let b=0;b<r.sum.length;b++){const s=r.sum[b]; if(s<0)continue; const d=Math.round(Math.abs(s-half)*50);
       if(d<bd||(d===bd&&Math.abs(s-r.sum[best])<.03&&r.cnt[b]<r.cnt[best])){best=b;bd=d}}
-    return{total:bk+2*r.sum[best],list:r.list(best),none:!plates.length,heavy:half<-.02,full:r.sum[best]>=hi-1e-9&&half>hi+.02}});
+    const now=r.sum[best]; let up=1e9,dn=-1; for(const s of r.sum){if(s<0)continue;if(s>=now+gap&&s<up)up=s;if(s<=now-gap&&s>dn)dn=s}
+    return{up:up<1e9?bk+2*up:null,dn:dn>=0?bk+2*dn:null,total:bk+2*now,list:r.list(best),none:!plates.length}});
 }
 
 /* Picture of one side of the bar */
 function pic(list){
+  const units=list.some(p=>p.u!==S.unit);
   const h=p=>Math.min(150,44+Math.sqrt(p.kg)*23), wd=p=>Math.max(38,24+p.kg*.9); let x=74,o='';
   list.forEach(p=>{const H=h(p),W=wd(p),[c,t]=look(p);
-    o+=`<rect x="${x}" y="${80-H/2}" width="${W}" height="${H}" rx="7" fill="${c}" stroke="var(--ink)" stroke-opacity=".35"/><rect x="${x+W-7}" y="${84-H/2}" width="4" height="${H-8}" rx="2" fill="#000" opacity=".16"/><text x="${x+W/2-1}" y="87" text-anchor="middle" fill="${t}" font-size="20" font-weight="700" font-family="Barlow Condensed,Arial Narrow,sans-serif">${exact(p.w)}</text>`;x+=W+3});
+    o+=`<rect x="${x}" y="${80-H/2}" width="${W}" height="${H}" rx="7" fill="${c}" stroke="var(--ink)" stroke-opacity=".35"/><rect x="${x+W-7}" y="${84-H/2}" width="4" height="${H-8}" rx="2" fill="#000" opacity=".16"/><text x="${x+W/2-1}" y="${units?82:87}" text-anchor="middle" fill="${t}" font-size="20" font-weight="700" font-family="Barlow Condensed,Arial Narrow,sans-serif">${exact(p.w)}</text>`+(units?`<text x="${x+W/2-1}" y="98" text-anchor="middle" fill="${t}" font-size="15" font-family="system-ui,sans-serif">${p.u}</text>`:'');x+=W+3});
   const V=Math.max(390,x+64);
   const T=Math.max(44,...list.map(h))+6;
-  return `<svg viewBox="0 ${80-T/2} ${V} ${T}" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><rect x="0" y="75" width="62" height="10" fill="var(--steel)"/><rect x="60" y="71" width="${x-20}" height="18" rx="3" fill="var(--steel)"/><rect x="60" y="60" width="12" height="40" rx="3" fill="var(--soft)"/>${o}</svg>`;
+  return `<svg viewBox="0 ${80-T/2} ${V} ${T}" class="pic" preserveAspectRatio="xMinYMid meet" role="img" aria-label="${list.length?'Each side: '+list.map(p=>exact(p.w)+' '+p.u).join(', '):'Just the bar'}"><rect x="0" y="75" width="62" height="10" fill="var(--steel)"/><rect x="60" y="71" width="${x-20}" height="18" rx="3" fill="var(--steel)"/><rect x="60" y="60" width="12" height="40" rx="3" fill="var(--soft)"/>${o}</svg>`;
 }
 const TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
 
@@ -212,9 +218,9 @@ function lift(){
   $('place').innerHTML=S.places.map(p=>`<option value="${esc(p.id)}"${p===g?' selected':''}>${esc(p.name)}</option>`).join('')+'<option value="+">Add another gym…</option>';
   ['lb','kg'].forEach(u=>$('u-'+u).setAttribute('aria-pressed',S.unit===u));
   if(document.activeElement!==$('max'))$('max').value=S.max||'';
-  $('bars').hidden=g.bars.length<2;
+  $('barbox').hidden=g.bars.length<2;
   $('bars').innerHTML=g.bars.map(b=>`<button data-bar="${esc(b.k)}" aria-pressed="${b.k===g.bar}">${esc(barName(b))}</button>`).join('');
-  $('pick').textContent=S.open?'Done':'Change'; $('pick').setAttribute('aria-expanded',S.open); $('pcts').hidden=!S.open;
+  $('pick').setAttribute('aria-expanded',S.open); $('pcts').hidden=!S.open;
   $('picked').textContent=S.open||!S.pcts.length?'':[...S.pcts].sort((a,b)=>a-b).join(', ')+'%';
   const all=new Set(S.pcts); for(let i=40;i<=100;i+=5)all.add(i);
   $('chips').innerHTML=[...all].sort((a,b)=>a-b).map(p=>`<button id="p${p}" data-p="${p}" aria-pressed="${S.pcts.includes(p)}">${p}%</button>`).join('');
@@ -223,12 +229,12 @@ function lift(){
 function sets(){
   const g=here(),bar=g.bars.find(b=>b.k===g.bar)||g.bars[0],u=S.unit,out=w=>u==='lb'?w/LB:w;
   if(!S.max||!S.pcts.length){$('sets').innerHTML=`<p class="soft">${S.max?'Pick at least one percentage.':'Enter your one rep max to see your sets.'}</p>`;return}
-  const P=[...S.pcts].sort((a,b)=>a-b),R=solve(g,bar,P.map(p=>kg(S.max*p/100,u)));
+  const P=[...S.pcts].sort((a,b)=>a-b),adj=S.done.adj||{},
+    R=solve(g,bar,P.map(p=>adj[p]??kg(S.max*p/100,u)));
   $('sets').innerHTML=P.map((p,i)=>{const r=R[i],t=S.max*p/100,got=out(r.total),d=+(got-t).toFixed(1),done=S.done.set.includes(p);
-    const c=[];r.list.forEach(q=>{const l=c[c.length-1];l&&l.key===q.key?l.n++:c.push({...q,n:1})});
-    const mix=new Set(r.list.map(q=>q.u)).size>1, load=c.map(q=>(q.n>1?q.n+' × ':'')+exact(q.w)+(mix?' '+q.u:'')).join(' + ')+(mix||!c.length?'':' '+c[0].u);
-    const note=r.none?'None of your plates fit this bar.':r.heavy?`Target is ${fmt(t)}, but the bar alone weighs more.`:r.full?`Target is ${fmt(t)}. This is the most you can load here.`:d?`Target ${fmt(t)}, so ${fmt(Math.abs(d))} ${d<0?'under':'over'}`:'Right on target';
-    return `<section class="set${done?' done':''}"><div><span class="pc">${p}%</span><span class="big">${fmt(got)} <small>${u}</small></span><p class="soft">${note}</p></div><button class="tick" id="t${p}" data-t="${p}" aria-pressed="${done}" aria-label="${p}% set done">${TICK}</button>${pic(r.list)}<p class="load">${c.length?'Each side: '+load:'Just the bar'}</p></section>`}).join('');
+    const off=d?`(${fmt(Math.abs(d))} ${u} ${d<0?'under':'over'} target)`:'';
+    const arrow=(way,to)=>`<button id="${way}${p}" data-to="${to??''}" data-for="${p}" aria-label="${way==='dn'?'Lighter':'Heavier'}, ${p}% set"${to===null?' disabled':''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${way==='dn'?'M1 3l5 7 5-7z':'M1 9l5-7 5 7z'}" fill="currentColor"/></svg></button>`;
+    return `<section class="set${done?' done':''}"><div class="goal">${p}% = ${fmt(t)} ${u}</div><button class="tick" id="t${p}" data-t="${p}" aria-pressed="${done}" aria-label="${p}% set done">${TICK}</button>${pic(r.list)}<div class="got"><p><b>${fmt(got)} ${u}</b><span class="soft">${r.none?'None of your plates fit this bar':off}</span></p>${arrow('dn',r.dn)}${arrow('up',r.up)}</div></section>`}).join('');
 }
 
 /* Setup screens */
@@ -283,10 +289,11 @@ $('dn').onclick=()=>nudge(-5);$('up').onclick=()=>nudge(5);
 ['lb','kg'].forEach(u=>$('u-'+u).onclick=()=>{if(S.unit===u)return;S.max=Math.round((u==='kg'?S.max*LB:S.max/LB)*2)/2;S.unit=u;undone();save();lift()});
 $('bars').onclick=e=>{const b=e.target.closest('[data-bar]');if(b){here().bar=b.dataset.bar;undone();save();lift()}};
 $('pick').onclick=()=>{S.open=!S.open;save();lift()};
-const toggle=p=>{S.pcts=S.pcts.includes(p)?S.pcts.filter(x=>x!==p):[...S.pcts,p];save();lift();if($('p'+p))$('p'+p).focus({preventScroll:true})};
+const toggle=p=>{if(S.done.adj)delete S.done.adj[p];S.pcts=S.pcts.includes(p)?S.pcts.filter(x=>x!==p):[...S.pcts,p];save();lift();if($('p'+p))$('p'+p).focus({preventScroll:true})};
 $('chips').onclick=e=>{const b=e.target.closest('[data-p]');if(b)toggle(+b.dataset.p)};
 $('pcform').onsubmit=e=>{e.preventDefault();const p=+(+$('pc').value).toFixed(1);if(p>=1&&p<=150&&!S.pcts.includes(p)){S.pcts.push(p);save();lift()}$('pc').value=''};
-$('sets').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const p=+b.dataset.t,d=S.done.set;S.done={day:today(),set:d.includes(p)?d.filter(x=>x!==p):[...d,p]};save();sets();$('t'+p).focus({preventScroll:true})};
+$('sets').onclick=e=>{const a=e.target.closest('[data-to]');if(a){if(a.dataset.to){S.done.adj={...S.done.adj,[a.dataset.for]:+a.dataset.to};save();sets();$(a.id).focus({preventScroll:true})}return}
+  const b=e.target.closest('[data-t]');if(!b)return;const p=+b.dataset.t,d=S.done.set;S.done={...S.done,day:today(),set:d.includes(p)?d.filter(x=>x!==p):[...d,p]};save();sets();$('t'+p).focus({preventScroll:true})};
 
 /* Backup: everything needed to rebuild the setup, packed into a link's #backup= part.
    That part of an address is never sent to the server. */
