@@ -5,6 +5,13 @@
 <title>Weights helper</title>
 <meta name="claude:search" content="A barbell plate calculator for lifters. Pick the bars and weight plates at each gym you use, enter a one rep max, choose percentages, and see which plates go on each side of the bar for every set. A dark gym strip, a blue panel for the max and percentages, large condensed numbers and drawn plates. Also called a barbell loader or percentage calculator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="text-scale" content="scale">
+<script>
+/* Follow the phone's text size setting: every text size below is in rem. The tag above covers Android;
+   iPhone and iPad only expose the setting through this font. 17px is its normal size, and growth stops at double. */
+{const r=document.documentElement,f=()=>{r.style.font='-apple-system-body';const n=parseFloat(getComputedStyle(r).fontSize);r.style.font='';r.style.fontSize=Math.min(2,n/17)*16+'px'};
+if(navigator.maxTouchPoints&&CSS.supports('font','-apple-system-body')){f();addEventListener('pageshow',f);document.addEventListener('visibilitychange',f)}}
+</script>
 <meta name="description" content="Turn your one rep max into sets, and see which plates to load. No login, no tracking.">
 <meta name="theme-color" content="#174ea6">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,13 +25,13 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 h1,h2{font-family:var(--num);font-weight:700;line-height:1.05;margin:0}
-h1{font-size:36px}h2{font-size:26px}p{margin:0}
+h1{font-size:2.25rem}h2{font-size:1.625rem}p{margin:0}
 .w{max-width:760px;margin:auto;padding-inline:16px}
 button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:8px}
 button{cursor:pointer;border:0;background:var(--fill);padding:0 14px;touch-action:manipulation}
-input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
+input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:var(--bg);padding:0 10px}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px #14161a}
 .main{background:var(--sun);color:#14161a;font-weight:650}
 .soft{color:var(--soft)}.link{background:none;padding:0;color:var(--soft);text-decoration:underline;text-underline-offset:3px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -36,38 +43,48 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
 <style>
 .band{background:var(--band);color:#fff;padding-block:20px 24px}
 .band button{background:#ffffff24;color:#fff;border:0}
-.gym{background:light-dark(#22252b,#0a0b0d);color:#c6cad1}.gym .w{display:flex;justify-content:space-between;gap:12px;padding-block:6px}
-.gym select,.gym button{background:none;border:0;padding:0}.gym select{flex:0 1 auto;max-width:60%;text-overflow:ellipsis}.gym option{color:#14161a;background:#fff}
+.gym{background:light-dark(#22252b,#0a0b0d);color:#c6cad1}.gym .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-block:6px}
+.gym select,.gym button{background:none;border:0;padding:0}.gym select{flex:0 1 auto;max-width:max(60%,10rem);text-overflow:ellipsis}.gym option{color:#14161a;background:#fff}
 .gym button{flex:none;text-decoration:underline;text-underline-offset:3px}
 .band form input{background:#ffffff24;border-color:#ffffff59;color:#fff}
-.max{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;align-items:center;margin-top:4px}
-.max input{font:700 72px/1 var(--num);height:88px;text-align:center;background:none;border:0;border-bottom:3px solid var(--sun);border-radius:0;color:#fff;padding:0;width:100%;appearance:textfield;-moz-appearance:textfield}
+/* reads as a sentence: "One-rep max: 100 lb", with + and − above and below the number; --n is its digit count */
+.maxbox{container-type:inline-size}
+.max{display:grid;grid-template:". up ." "lab num unit" ". dn ."/auto auto auto;justify-content:start;gap:6px 8px;align-items:last baseline}
+.max label{grid-area:lab;font:700 1.625rem/1.05 var(--num)}.max label span{white-space:nowrap}
+.max input{grid-area:num;font:700 min(3.5rem,18vw)/1 var(--num);height:1.15em;width:calc(var(--n,3)*1ch + .3em);min-width:5rem;text-align:center;background:none;border:0;border-bottom:3px solid var(--sun);border-radius:0;color:#fff;padding:0;appearance:textfield;-moz-appearance:textfield}
 .max input::-webkit-inner-spin-button{appearance:none}
-.max>button{height:56px;font-size:26px;padding:0}
-.lab{display:flex;justify-content:space-between;align-items:center}
+.max>button{line-height:1;font-size:1.625rem;padding:0}
+#up{grid-area:up}#dn{grid-area:dn}.max .seg{grid-area:unit;align-self:center}
+@container (max-width:20rem){.max label{font-size:1.4rem}.max label span{display:block}.max input{font-size:min(3.5rem,13vw)}}
+@container (max-width:17rem){.max{grid-template:"lab lab" "up ." "num unit" "dn ."/auto auto}.max label{font-size:1.625rem}.max label span{display:inline}.max input{font-size:min(3.5rem,18vw)}}
 .seg{display:flex}.seg button{border-radius:0;min-width:48px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
 .seg button[aria-pressed=true],.chips [aria-pressed=true]{background:#fff;color:#143c80;font-weight:650}
-.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin:10px 0 12px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(4rem,1fr));gap:8px;margin:10px 0 12px}
 .opts button{border:1px solid var(--line);background:none}
-.chips button{font:700 21px/1 var(--num);padding:0}
+.chips button{font:700 1.3125rem/1 var(--num);padding:0}
 .opts [aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
 /* one shared grid, so the sums line up; only the bar's column flexes, and the bar sits against its sum */
 #sets{margin-top:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:clamp(8px,2vw,14px)}
 #sets>*{grid-column:1/-1}
 .set{display:grid;grid-template-columns:subgrid;align-items:center;padding-block:16px;border-top:1px solid var(--line)}
 .set:last-child{border-bottom:1px solid var(--line)}
-.todo,.got{display:grid;grid-template-rows:44px 40px 44px} /* same rows both sides, so the two weights share a line */
-.wt{font:700 28px/40px var(--num);white-space:nowrap}.wt small{font-size:18px;line-height:1}
-.todo{grid-template-columns:28px auto;column-gap:8px;align-items:center;background:none;padding:0;border-radius:0;text-align:left}
-.todo em{grid-column:2;align-self:end;font:700 21px/1.2 var(--num);color:var(--soft)}
-.todo i{width:28px;height:28px;border:2px solid var(--soft);border-radius:7px;display:grid;place-items:center}
-.todo svg{width:19px;opacity:0}
+.todo,.got{display:grid;grid-template-rows:minmax(44px,auto) 2.5rem minmax(44px,auto)} /* same rows both sides, so the two weights share a line */
+.wt{font:700 1.75rem/2.5rem var(--num);white-space:nowrap}.wt small{font-size:1.125rem;line-height:1}
+.todo{grid-template-columns:1.75rem auto;column-gap:8px;align-items:center;background:none;padding:0;border-radius:0;text-align:left}
+.todo em{grid-column:2;align-self:end;font:700 1.3125rem/1.2 var(--num);color:var(--soft)}
+.todo i{width:1.75rem;height:1.75rem;border:2px solid var(--soft);border-radius:7px;display:grid;place-items:center}
+.todo svg{width:1.1875rem;opacity:0}
 .done i{background:var(--sun);border-color:var(--sun);color:#14161a}.done i svg{opacity:1}
 .done .todo em,.done .todo .wt,.done .load{opacity:.45}
 .load{padding-left:clamp(4px,2vw,16px)}.load svg{max-width:100%;height:auto;display:block;margin-left:auto}
 .got{text-align:center}.got button{padding:0;display:grid;place-items:center}.got button:disabled{opacity:.35}.got svg{width:18px}
-@media (max-width:480px){.wt{font-size:25px}.wt small{font-size:16px}.todo{grid-template-columns:26px auto;column-gap:6px}.todo i{width:26px;height:26px}}
-.fold{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:16px}.band .fold{background:none;padding:0}
+#lift .pad{container-type:inline-size} /* rem here, so big text switches layout as readily as a small screen */
+@container (max-width:28rem){.wt{font-size:1.5625rem}.wt small{font-size:1rem}.todo{grid-template-columns:1.625rem auto;column-gap:6px}.todo i{width:1.625rem;height:1.625rem}}
+@container (max-width:21.4rem){ /* target on its own line, load and sum below */
+.set{row-gap:6px}.todo{grid-column:1/-1;display:flex;flex-wrap:wrap;column-gap:10px;min-height:44px}
+.todo i{order:-1}.todo em{align-self:auto;font-size:1.5625rem}
+.load{grid-column:1/3;padding-left:0}}
+.fold{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;text-align:left;margin-top:16px}.band .fold{background:none;padding:0}
 .fold svg{width:13px;flex:none;transition:transform .15s}.fold[aria-expanded=true] svg{transform:rotate(90deg)}
 #barbox{margin-bottom:28px}
 .pad{padding-block:28px 40px}
@@ -75,12 +92,11 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
 <main id="lift" hidden>
   <div class="gym"><div class="w"><select id="place" aria-label="Gym"></select><button id="edit">Edit this gym</button></div></div>
   <div class="band"><div class="w">
-    <div class="lab"><label for="max">One rep max</label><div class="seg" role="group" aria-label="Units"><button id="u-lb">lb</button><button id="u-kg">kg</button></div></div>
-    <div class="max"><button id="dn" aria-label="Lower max by 5">−</button><input id="max" type="number" inputmode="decimal" min="0" max="2000" step="any"><button id="up" aria-label="Raise max by 5">+</button></div>
+    <div class="maxbox"><div class="max"><button id="up" aria-label="Raise max by 5">+</button><label for="max"><span>One-rep</span> max:</label><input id="max" type="number" inputmode="decimal" min="0" max="2000" step="any"><div class="seg" role="group" aria-label="Units"><button id="u-lb">lb</button><button id="u-kg">kg</button></div><button id="dn" aria-label="Lower max by 5">−</button></div></div>
     <button id="pick" class="fold" aria-controls="pcts"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l7 5-7 5z" fill="currentColor"/></svg>Percentages <b id="picked"></b></button>
     <div id="pcts" hidden>
       <div class="chips" id="chips"></div>
-      <form class="row" id="pcform"><label for="pc">Another percentage</label><input id="pc" type="number" inputmode="decimal" min="1" max="150" step="any" style="width:84px"><button>Add</button></form>
+      <form class="row" id="pcform"><label for="pc">Another percentage</label><input id="pc" type="number" inputmode="decimal" min="1" max="150" step="any" style="width:5.25rem"><button>Add</button></form>
     </div>
   </div></div>
   <div class="w pad" style="padding-top:24px">
@@ -96,17 +112,17 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
 <style>
 .tpl{display:grid;gap:10px;margin-top:20px}
 .tpl button{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;text-align:left;padding:14px;min-height:92px}
-.tpl b{font:700 25px/1.1 var(--num);display:block}.tpl svg{width:84px}
-.discs{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:14px 8px;margin:12px 0 8px}
+.tpl b{font:700 1.5625rem/1.1 var(--num);display:block}.tpl svg{width:84px}
+.discs{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.875rem,1fr));gap:14px 8px;margin:12px 0 8px}
 .discs>div{display:grid;gap:6px;justify-items:center;align-content:start}
-.disc{width:72px;height:72px;border-radius:50%;padding:0;border:2px solid var(--line);background:none;font:700 23px/1 var(--num)}
+.disc{width:4.5rem;height:4.5rem;border-radius:50%;padding:0;border:2px solid var(--line);background:none;font:700 1.4375rem/1 var(--num)}
 .disc[aria-pressed=true]{background:var(--c);color:var(--t);border-color:var(--c);box-shadow:inset 0 0 0 5px var(--c),inset 0 0 0 6px color-mix(in srgb,var(--t) 45%,transparent)}
-.disc small{display:block;font:500 13px/1.1 system-ui,sans-serif}
-.discs select{width:78px;font-size:16px;padding:0 4px}
-#setup h2{margin:32px 0 4px}#setup h3{font-size:16px;margin:20px 0 0}
+.disc small{display:block;font:500 0.8125rem/1.1 system-ui,sans-serif}
+.discs select{width:4.875rem;font-size:max(16px,1rem);padding:0 4px}
+#setup h2{margin:32px 0 4px}#setup h3{font-size:1rem;margin:20px 0 0}
 .opts{margin-top:12px}
 .bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-block:12px max(12px,env(safe-area-inset-bottom,0px))}
-.bar .main{flex:1;min-height:52px;font-size:18px}.bar .main:disabled{opacity:.45}
+.bar .main{flex:1;min-height:52px;font-size:1.125rem}.bar .main:disabled{opacity:.45}
 </style>
 <main id="start" hidden>
   <div class="band"><div class="w"><h1>Set up a new gym</h1><p style="margin-top:8px">Pick the closest match. You can change every bar and plate next.</p></div></div>
@@ -119,10 +135,10 @@ input,select{border:1px solid var(--line);background:var(--bg);padding:0 10px}
   <div class="w" style="padding-bottom:32px">
     <h2><label for="name">Gym name</label></h2><input id="name" maxlength="40" style="width:100%;margin-top:8px" autocomplete="off">
     <h2>Bars</h2><div class="row opts" id="barlist"></div>
-    <form class="row opts" id="barform"><label for="bn" style="width:100%">Add a different bar</label><input id="bn" maxlength="24" placeholder="Nickname" aria-label="Bar nickname, optional" autocomplete="off" style="flex:1 1 150px"><input id="bw" aria-label="Bar weight" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="Weight" required style="width:96px"><select id="bu" aria-label="Bar unit"><option>lb</option><option>kg</option></select><button>Add</button></form>
+    <form class="row opts" id="barform"><label for="bn" style="width:100%">Add a different bar</label><input id="bn" maxlength="24" placeholder="Nickname" aria-label="Bar nickname, optional" autocomplete="off" style="flex:1 1 150px"><input id="bw" aria-label="Bar weight" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="Weight" required style="width:6rem"><select id="bu" aria-label="Bar unit"><option>lb</option><option>kg</option></select><button>Add</button></form>
     <h2>Plates</h2>
     <div id="platelist"></div>
-    <form class="row opts" id="plateform"><label for="pw">Different plate</label><input id="pw" type="number" inputmode="decimal" min="0.1" max="200" step="any" placeholder="Weight" required style="width:96px"><select id="pu" aria-label="Plate unit"><option>lb</option><option>kg</option></select><button>Add</button></form>
+    <form class="row opts" id="plateform"><label for="pw">Different plate</label><input id="pw" type="number" inputmode="decimal" min="0.1" max="200" step="any" placeholder="Weight" required style="width:6rem"><select id="pu" aria-label="Plate unit"><option>lb</option><option>kg</option></select><button>Add</button></form>
     <div class="row" style="margin-top:36px"><button id="del">Delete this gym</button></div>
   </div>
   <div class="bar"><div class="w row"><button class="main" id="go">Done editing</button></div></div>
@@ -190,15 +206,23 @@ function reach(plates,top,slots){
   });
   return{sum,cnt,list(b){const out=[];for(let i=plates.length-1;i>=0;i--){const f=back[i][0][b];if(f>=0){for(let k=back[i][1][b];k--;)out.push(plates[i]);b=f}}return out.reverse()}};
 }
-function solve(place,bar,targets){ // targets in kg
+/* Start from the closest load, unless one within 1% of the target saves at least 2 plates a side.
+   A percentage, so heavy sets get simpler while light ones, where a pound matters, stay exact.
+   `pinned` marks weights picked with the arrows, which are never swapped. */
+const EASY=.01;
+function solve(place,bar,targets,pinned=[]){ // targets in kg
   const bk=kg(bar.w,bar.u),slots=bar.slots||60;
   const plates=Object.keys(place.plates).map(plate).filter(p=>(p.g==='sb')===(bar.k==='smart')).sort((a,b)=>b.kg-a.kg);
   plates.forEach(p=>p.max=Math.min(place.plates[p.key]||MANY,slots));
   const most=Math.max(0,...targets.map(t=>(t-bk)/2)),top=Math.min(bar.cap||1e9,most+(plates[0]?2*plates[0].kg:0)+.5),gap=(S.unit==='lb'?LB/2:.25)-.006;
   const r=reach(plates,top,slots);
-  return targets.map(t=>{const half=(t-bk)/2; let best=0,bd=1e9;
+  return targets.map((t,i)=>{const half=(t-bk)/2; let best=0,bd=1e9;
     for(let b=0;b<r.sum.length;b++){const s=r.sum[b]; if(s<0)continue; const d=Math.round(Math.abs(s-half)*50);
       if(d<bd||(d===bd&&Math.abs(s-r.sum[best])<.03&&r.cnt[b]<r.cnt[best])){best=b;bd=d}}
+    if(!pinned[i]){const most=r.cnt[best]-2; let pick=-1;
+      for(let b=0;b<r.sum.length;b++){const s=r.sum[b],off=Math.abs(s-half); if(s<0||r.cnt[b]>most||2*off>t*EASY)continue;
+        if(pick<0||r.cnt[b]<r.cnt[pick]||(r.cnt[b]===r.cnt[pick]&&off<Math.abs(r.sum[pick]-half)))pick=b}
+      if(pick>=0)best=pick}
     const now=r.sum[best]; let up=1e9,dn=-1; for(const s of r.sum){if(s<0)continue;if(s>=now+gap&&s<up)up=s;if(s<=now-gap&&s>dn)dn=s}
     return{up:up<1e9?bk+2*up:null,dn:dn>=0?bk+2*dn:null,total:bk+2*now,list:r.list(best),none:!plates.length}});
 }
@@ -215,7 +239,7 @@ function pic(list,{W:wide,grip:GRIP,len}){
   list.forEach(p=>{const H=h(p),W=wide(p),[c,t]=look(p);
     o+=`<rect x="${x}" y="${80-H/2}" width="${W}" height="${H}" rx="6" fill="${c}" stroke="var(--ink)" stroke-opacity=".35"/><rect x="${x+W-5.5}" y="${83-H/2}" width="3" height="${H-6}" rx="1.5" opacity=".18"/><text x="${x+W/2}" y="${units?81:86.5}" text-anchor="middle" fill="${t}" font-size="18.5" font-weight="700" font-family="Barlow Condensed,Arial Narrow,sans-serif">${exact(p.w)}</text>`+(units?`<text x="${x+W/2}" y="95" text-anchor="middle" fill="${t}" font-size="14" font-family="system-ui,sans-serif">${p.u}</text>`:'');x+=W+2});
   const V=GRIP+9+len,T=Math.max(44,...list.map(h))+4;
-  return `<svg viewBox="0 ${80-T/2} ${V} ${T}" width="${Math.round(V*1.3)}" class="pic" role="img" aria-label="${list.length?'Each side: '+list.map(p=>exact(p.w)+' '+p.u).join(', '):'Just the bar'}"><rect x="0" y="76" width="${GRIP+4}" height="8" fill="var(--steel)"/><rect x="${GRIP+4}" y="73" width="${len+5}" height="14" rx="2.5" fill="var(--steel)"/><rect x="${GRIP}" y="64.5" width="9" height="31" rx="2.5" fill="var(--soft)"/>${o}</svg>`;
+  return `<svg viewBox="0 ${80-T/2} ${V} ${T}" style="width:${(V*1.3/16).toFixed(2)}rem" class="pic" role="img" aria-label="${list.length?'Each side: '+list.map(p=>exact(p.w)+' '+p.u).join(', '):'Just the bar'}"><rect x="0" y="76" width="${GRIP+4}" height="8" fill="var(--steel)"/><rect x="${GRIP+4}" y="73" width="${len+5}" height="14" rx="2.5" fill="var(--steel)"/><rect x="${GRIP}" y="64.5" width="9" height="31" rx="2.5" fill="var(--soft)"/>${o}</svg>`;
 }
 const TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
 
@@ -225,7 +249,7 @@ function lift(){
   $('copied').hidden=$('bktext').hidden=true;
   $('place').innerHTML=S.places.map(p=>`<option value="${esc(p.id)}"${p===g?' selected':''}>${esc(p.name)}</option>`).join('')+'<option value="+">Add another gym…</option>';
   ['lb','kg'].forEach(u=>$('u-'+u).setAttribute('aria-pressed',S.unit===u));
-  if(document.activeElement!==$('max'))$('max').value=S.max||'';
+  if(document.activeElement!==$('max'))$('max').value=S.max||''; roomy();
   $('barbox').hidden=g.bars.length<2;
   $('bars').innerHTML=g.bars.map(b=>`<button data-bar="${esc(b.k)}" aria-pressed="${b.k===g.bar}">${esc(barName(b))}</button>`).join('');
   $('pick').setAttribute('aria-expanded',S.open); $('pcts').hidden=!S.open;
@@ -238,7 +262,7 @@ function sets(){
   const g=here(),bar=g.bars.find(b=>b.k===g.bar)||g.bars[0],u=S.unit,out=w=>u==='lb'?w/LB:w;
   if(!S.max||!S.pcts.length){$('sets').innerHTML=`<p class="soft">${S.max?'Pick at least one percentage.':'Enter your one rep max to see your sets.'}</p>`;return}
   const P=[...S.pcts].sort((a,b)=>a-b),adj=S.done.adj||{},
-    R=solve(g,bar,P.map(p=>adj[p]??kg(S.max*p/100,u)));
+    R=solve(g,bar,P.map(p=>adj[p]??kg(S.max*p/100,u)),P.map(p=>p in adj));
   const size=fit(R.map(x=>x.list));
   $('sets').innerHTML=P.map((p,i)=>{const r=R[i],t=S.max*p/100,got=out(r.total),done=S.done.set.includes(p);
     const arrow=(way,to)=>`<button id="${way}${p}" data-to="${to??''}" data-for="${p}" aria-label="${way==='dn'?'Lighter':'Heavier'}, ${p}% set"${to===null?' disabled':''}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${way==='dn'?'M1 3l5 7 5-7z':'M1 9l5-7 5 7z'}" fill="currentColor"/></svg></button>`;
@@ -288,11 +312,12 @@ $('go').onclick=()=>{save();if(navigator.storage&&navigator.storage.persist)navi
 $('place').onchange=e=>{if(e.target.value==='+')return show('start');S.place=e.target.value;undone();save();show(here().bars.length?'lift':'setup')};
 $('edit').onclick=()=>show('setup');
 const setMax=v=>{S.max=Math.min(2000,Math.max(0,+v||0));undone();save();sets()};
-$('max').oninput=e=>setMax(e.target.value);
+const roomy=()=>$('max').style.setProperty('--n',Math.max(3,$('max').value.length)); // the box is as wide as its number
+$('max').oninput=e=>{setMax(e.target.value);roomy()};
 $('max').onfocus=e=>e.target.select();
-$('max').onblur=e=>{e.target.value=S.max||''};
+$('max').onblur=e=>{e.target.value=S.max||'';roomy()};
 $('max').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-const nudge=d=>{setMax(S.max+d);$('max').value=S.max||''};
+const nudge=d=>{setMax(S.max+d);$('max').value=S.max||'';roomy()};
 $('dn').onclick=()=>nudge(-5);$('up').onclick=()=>nudge(5);
 ['lb','kg'].forEach(u=>$('u-'+u).onclick=()=>{if(S.unit===u)return;S.max=Math.round((u==='kg'?S.max*LB:S.max/LB)*2)/2;S.unit=u;undone();save();lift()});
 $('bars').onclick=e=>{const b=e.target.closest('[data-bar]');if(b){here().bar=b.dataset.bar;undone();save();lift()}};
