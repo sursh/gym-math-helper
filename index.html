@@ -193,18 +193,20 @@ const here=()=>S.places.find(p=>p.id===S.place)||S.places[0];
 const undone=()=>{S.done={day:today(),set:[]}};
 
 /* Every load one side can hold, up to `top` kg, using the fewest plates for each.
+   When two stacks tie, the one with more of the biggest plates wins. Plates are tried lightest first so the
+   biggest has the last say. Sets then share their inner plates, and going up mostly means adding to the bar.
    Sums sit in 10 g buckets but keep their true weight, so lb and kg plates mix. */
 function reach(plates,top,slots){
   const N=Math.ceil(top*100)+2; let sum=new Float64Array(N).fill(-1),cnt=new Uint8Array(N); sum[0]=0; const back=[];
-  plates.forEach(p=>{
+  plates=[...plates].reverse(); plates.forEach(p=>{
     const s2=sum.slice(),c2=cnt.slice(),from=new Int32Array(N).fill(-1),k2=new Uint8Array(N);
     for(let b=0;b<N;b++) if(sum[b]>=0) for(let k=1;k<=p.max;k++){
       const s=sum[b]+k*p.kg,c=cnt[b]+k; if(s>top+1e-9||c>slots)break;
-      const t=Math.round(s*100); if(s2[t]<0||c<c2[t]){s2[t]=s;c2[t]=c;from[t]=b;k2[t]=k}
+      const t=Math.round(s*100); if(s2[t]<0||c<c2[t]||(c===c2[t]&&k>k2[t])){s2[t]=s;c2[t]=c;from[t]=b;k2[t]=k}
     }
     back.push([from,k2]); sum=s2; cnt=c2;
   });
-  return{sum,cnt,list(b){const out=[];for(let i=plates.length-1;i>=0;i--){const f=back[i][0][b];if(f>=0){for(let k=back[i][1][b];k--;)out.push(plates[i]);b=f}}return out.reverse()}};
+  return{sum,cnt,list(b){const out=[];for(let i=plates.length-1;i>=0;i--){const f=back[i][0][b];if(f>=0){for(let k=back[i][1][b];k--;)out.push(plates[i]);b=f}}return out}};
 }
 /* Start from the closest load, unless one within 1% of the target saves at least 2 plates a side.
    A percentage, so heavy sets get simpler while light ones, where a pound matters, stay exact.
