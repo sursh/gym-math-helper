@@ -20,4 +20,7 @@ Plain HTML, CSS and JavaScript. No build step, server or accounts.
 - The font is Barlow Condensed (see `FONT-LICENSE.txt`).
 
 ## Ideas for later
-- **Prefer simpler loads.** The app always starts from the loadable weight closest to the target, even when that takes a lot of small plates. With a 405 lb max on a 45 lb bar, 60% is 243 lb, which loads 45 + 25 + 25 + 1 + 1 + 1 + 1 on each side. It could start from a simpler load nearby, such as 45 + 45 + 10 for 245 lb, and leave the arrows for getting to the exact weight. The tradeoff is starting a couple of pounds off target. The place to change is `solve()` in `index.html`.
+- Allow user to add sets by adding rows (rather than picking the percentages up at the top). This would let them do something like 50%, 50%, 60% and check them off as they go
+- Add an About page that says something about me and how this was made
+- Let people get in touch with suggestions
+- Let people buy me a Kofi or something
