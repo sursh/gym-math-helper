@@ -71,6 +71,11 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(4rem,1fr));gap:8px;margin:10px 0 12px}
 .opts button{border:1px solid var(--line);background:none}
 .chips button{font:700 1.3125rem/1 var(--num);padding:0}
+.chips .more{background:none;border:2px dashed #ffffffb3;display:grid;place-items:center}
+.chips form{grid-column:span 2;position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips input{width:100%;border:2px solid #fff;padding:0 1.5rem 0 4px;text-align:center;font:700 1.3125rem/1 var(--num);appearance:textfield;-moz-appearance:textfield}
+.chips input::-webkit-inner-spin-button{appearance:none}
+.chips form span{position:absolute;right:calc(50% + 4px + .625rem);top:50%;transform:translateY(-50%);font:700 1.3125rem/1 var(--num);pointer-events:none}
 .opts [aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
 /* one shared grid, so the sums line up; only the bar's column flexes, and the bar sits against its sum */
 #sets{margin-top:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:clamp(8px,2vw,14px)}
@@ -106,7 +111,6 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
     <button id="pick" class="fold" aria-controls="pcts"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1l7 5-7 5z" fill="currentColor"/></svg><span id="picked"></span></button>
     <div id="pcts" hidden>
       <div class="chips" id="chips"></div>
-      <form class="row" id="pcform"><label for="pc">Another percentage</label><input id="pc" type="number" inputmode="decimal" min="1" max="150" step="any" style="width:5.25rem"><button>Add</button></form>
     </div>
   </div></div>
   <div class="w pad" style="padding-top:24px">
@@ -276,7 +280,7 @@ const here=()=>S.places.find(p=>p.id===S.place)||S.places[0];
 let editing=null; // the gym open on the Edit Gym page; it can differ from the one you're lifting at
 const edited=()=>S.places.find(p=>p.id===editing)||here();
 let adding=null; // while a new gym is being set up: what to put back if they return to the gym templates
-let typing=null; // the list whose plus is open for typing: bar, lb, kg or sb
+let typing=null; // the list whose plus is open for typing: pct, bar, lb, kg or sb
 let chosen=null; // the template picked on the first page, as its place in TPL
 let stay=new Set(); // bars and plates in the other unit that were selected on this visit: unticking one doesn't make it vanish
 const undone=()=>{S.done={day:today(),set:[]}};
@@ -347,7 +351,9 @@ function lift(){
   $('pick').setAttribute('aria-expanded',S.open); $('pcts').hidden=!S.open;
   $('picked').innerHTML=S.open?"Today's lifts, as % of 1RM":S.pcts.length?`Today's lifts: <b>${[...S.pcts].sort((a,b)=>a-b).join(', ')}%</b> of 1RM`:"Today's lifts: none picked yet";
   const all=new Set(S.pcts); for(let i=40;i<=100;i+=5)all.add(i);
-  paint($('chips'),[...all].sort((a,b)=>a-b).map(p=>`<button id="p${p}" data-p="${p}" aria-pressed="${S.pcts.includes(p)}">${p}%</button>`).join(''));
+  paint($('chips'),[...all].sort((a,b)=>a-b).map(p=>`<button id="p${p}" data-p="${p}" aria-pressed="${S.pcts.includes(p)}">${p}%</button>`).join('')+(typing==='pct'
+    ?'<form><input id="pc" type="number" inputmode="decimal" min="1" max="150" step="any" autocomplete="off" aria-label="Another percentage"><span aria-hidden="true">%</span><button>Add</button></form>'
+    :'<button id="plus-pct" class="more" aria-label="Add another percentage"><svg class="pm" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10M6 1v10"/></svg></button>'));
   sets();
 }
 function sets(){
@@ -447,10 +453,14 @@ const nudge=d=>{setMax(S.max+d);$('max').value=S.max||'';roomy()};
 $('dn').onclick=()=>nudge(-5);$('up').onclick=()=>nudge(5);
 ['lb','kg'].forEach(u=>$('u-'+u).onclick=()=>{if(S.unit===u)return;S.max=Math.round((u==='kg'?S.max*LB:S.max/LB)*2)/2;S.unit=u;undone();save();lift()});
 $('bars').onclick=e=>{const b=e.target.closest('[data-bar]');if(b){here().bar=b.dataset.bar;undone();save();lift()}};
-$('pick').onclick=()=>{S.open=!S.open;save();lift()};
-const toggle=p=>{if(S.done.adj)delete S.done.adj[p];S.pcts=S.pcts.includes(p)?S.pcts.filter(x=>x!==p):[...S.pcts,p];save();lift();if($('p'+p))$('p'+p).focus({preventScroll:true})};
-$('chips').onclick=e=>{const b=e.target.closest('[data-p]');if(b)toggle(+b.dataset.p)};
-$('pcform').onsubmit=e=>{e.preventDefault();const p=+(+$('pc').value).toFixed(1);if(p>=1&&p<=150&&!S.pcts.includes(p)){S.pcts.push(p);save();lift()}$('pc').value=''};
+$('pick').onclick=()=>{S.open=!S.open;typing=null;save();lift()};
+const toggle=p=>{typing=null;if(S.done.adj)delete S.done.adj[p];S.pcts=S.pcts.includes(p)?S.pcts.filter(x=>x!==p):[...S.pcts,p];save();lift();if($('p'+p))$('p'+p).focus({preventScroll:true})};
+const shutPct=()=>{typing=null;lift();$('plus-pct').focus({preventScroll:true})};
+$('chips').onclick=e=>{if(e.target.closest('#plus-pct')){typing='pct';lift();$('pc').focus();return}
+  const b=e.target.closest('[data-p]');if(b)toggle(+b.dataset.p)};
+$('chips').onkeydown=e=>{if(e.key==='Escape'&&typing)shutPct()};
+$('chips').onsubmit=e=>{e.preventDefault();const p=+(+$('pc').value).toFixed(1);if(!p)return shutPct(); // nothing typed: just close
+  if(!S.pcts.includes(p))return toggle(p);typing=null;lift();$('p'+p).focus({preventScroll:true})};
 $('sets').onclick=e=>{const a=e.target.closest('[data-to]');if(a){if(a.dataset.to){S.done.adj={...S.done.adj,[a.dataset.for]:+a.dataset.to};save();sets();$(a.id).focus({preventScroll:true})}return}
   const b=e.target.closest('[data-t]');if(!b)return;const p=+b.dataset.t,d=S.done.set;S.done={...S.done,day:today(),set:d.includes(p)?d.filter(x=>x!==p):[...d,p]};save();sets();$('t'+p).focus({preventScroll:true})};
 
