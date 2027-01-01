@@ -118,7 +118,11 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 
 <style>
 .tpl{display:grid;gap:10px;margin-top:20px}
-.tpl button{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;text-align:left;padding:14px;min-height:92px}
+.tpl button{display:grid;grid-template-columns:84px minmax(0,1fr) 1.75rem;gap:14px;align-items:center;text-align:left;padding:11px;border:3px solid transparent;min-height:92px;scroll-margin-block:16px 6.5rem}
+.tpl [aria-pressed=true]{border-color:light-dark(#174ea6,#8ab4ff)}
+.tpl i{width:1.75rem;height:1.75rem;border:2px solid var(--soft);border-radius:50%;display:grid;place-items:center}
+.tpl i svg{width:1.125rem;opacity:0}
+.tpl [aria-pressed=true] i{background:var(--sun);border-color:var(--sun);color:#14161a}.tpl [aria-pressed=true] i svg{opacity:1}
 .tpl b{overflow-wrap:anywhere;font:700 1.5625rem/1.1 var(--num);display:block}.tpl svg{width:84px}
 .discs{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.875rem,1fr));gap:14px 8px;margin:12px 0 8px}
 .discs>div{display:grid;gap:6px;justify-items:center;align-content:start}
@@ -126,6 +130,18 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 .disc[aria-pressed=true]{background:var(--c);color:var(--t);border-color:var(--e);box-shadow:inset 0 0 0 5px var(--c),inset 0 0 0 6px color-mix(in srgb,var(--t) 45%,transparent)}
 .disc small{display:block;font:500 0.8125rem/1.1 system-ui,sans-serif}
 .discs select{width:4.875rem;font-size:max(16px,1rem);padding:0 4px}
+/* the last circle in each list: a plus, which turns into a box to type a weight in */
+.plus{border:2px dashed var(--soft);display:grid;place-items:center}
+.own{position:relative;display:grid;gap:6px;justify-items:center}
+.own .disc{min-height:0;border:2px solid var(--ink);padding:0 4px 1rem;text-align:center;appearance:textfield;-moz-appearance:textfield;scroll-margin-block:16px 10rem}
+.own .disc::-webkit-inner-spin-button{appearance:none}
+.own small{position:absolute;top:2.75rem;font-size:.8125rem;line-height:1.1;pointer-events:none}
+.own button{width:4.875rem;padding:0}
+#barlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));column-gap:24px;margin-top:8px}
+#barlist label{display:flex;align-items:center;gap:12px;min-height:48px;padding-block:6px;cursor:pointer;touch-action:manipulation}
+#barlist input{appearance:none;-webkit-appearance:none;flex:none;width:1.75rem;height:1.75rem;min-height:0;margin:0;padding:0;border:2px solid var(--soft);border-radius:7px;cursor:pointer}
+#barlist input:checked{border-color:var(--sun);background:var(--sun) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314161a' stroke-width='3.5'%3E%3Cpath d='M4 13l5 5L20 6'/%3E%3C/svg%3E") no-repeat center/1.1875rem}
+@media (forced-colors:active){#barlist input{appearance:auto;-webkit-appearance:auto}}
 #setup h2{margin:32px 0 4px}#setup h3{font-size:1rem;margin:20px 0 0}
 .opts{margin-top:12px}
 .which{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
@@ -139,20 +155,20 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 .bar .main{flex:1;min-height:52px;font-size:1.125rem}.bar .main:disabled{opacity:.45}
 </style>
 <main id="start" hidden>
-  <div class="band"><div class="w"><h1>Set up a new gym</h1><p style="margin-top:8px">Pick the closest match. You can change every bar and plate next.</p></div></div>
-  <div class="w pad" style="padding-top:0"><div class="tpl" id="tpl"></div>
-  <p class="soft" style="margin-top:20px">Everything is saved in this browser only.</p><button id="torestore1" class="link">Restore a backup</button></div>
+  <div class="band"><div class="w"><h1>Set up a new gym</h1><p style="margin-top:8px">You can set up as many as you like</p></div></div>
+  <div class="w pad" style="padding-top:0"><div class="tpl" id="tpl" role="group" aria-label="Gym templates"></div>
+  <button id="torestore1" class="link" style="margin-top:12px">or restore from backup link</button></div>
+  <div class="bar" id="custbar" hidden><div class="w row"><button class="main" id="customize">Customize</button></div></div>
 </main>
 
 <main id="setup" hidden>
-  <div class="band"><div class="w which" id="edithead"><h1><label for="which">Edit Gym:</label></h1><select id="which"></select></div><div class="w" id="newhead"><button id="back" class="link"><span aria-hidden="true">‹</span> Choose a different gym type</button><h1>Set up your gym</h1></div></div>
+  <div class="band"><div class="w which" id="edithead"><h1><label for="which">Edit Gym:</label></h1><select id="which"></select></div><div class="w" id="newhead"><button id="back" class="link"><span aria-hidden="true">‹</span> Choose a different gym template</button><h1>Set up your gym</h1><p style="margin-top:8px">Select ALL the equipment available at this location</p></div></div>
   <div class="w" style="padding-bottom:32px">
     <h2><label for="name">Gym name</label></h2><input id="name" maxlength="40" style="width:100%;margin-top:8px" autocomplete="off">
-    <h2>Bars</h2><p id="nobar" role="alert" hidden>Pick at least one bar to use this gym.</p><div class="row opts" id="barlist"></div>
+    <h2>Bars</h2><p id="nobar" role="alert" hidden>Pick at least one bar to use this gym.</p><div id="barlist" role="group" aria-label="Bars"></div>
     <form class="row opts" id="barform"><label for="bn" style="width:100%">Add a different bar</label><input id="bn" maxlength="24" placeholder="Nickname" aria-label="Bar nickname, optional" autocomplete="off" style="flex:1 1 150px"><input id="bw" aria-label="Bar weight" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="Weight" required style="width:6rem"><select id="bu" aria-label="Bar unit"><option>lb</option><option>kg</option></select><button>Add</button></form>
     <h2>Plates</h2>
     <div id="platelist"></div>
-    <form class="row opts" id="plateform"><label for="pw">Different plate</label><input id="pw" type="number" inputmode="decimal" min="0.1" max="200" step="any" placeholder="Weight" required style="width:6rem"><select id="pu" aria-label="Plate unit"><option>lb</option><option>kg</option></select><button>Add</button></form>
     <div class="row" style="margin-top:36px"><button id="del">Delete this gym</button><button id="keep" hidden>Keep it</button></div>
   </div>
   <div class="bar" id="gobar"><div class="w row"><button class="main" id="go">Done</button></div></div>
@@ -171,7 +187,7 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 
 <main id="restore" hidden>
   <div class="band"><div class="w"><h1>Restore a backup</h1><p style="margin-top:8px">Paste the backup you saved.</p></div></div>
-  <div class="w pad"><label for="paste">Backup link or code</label><input id="paste" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;margin-top:8px">
+  <div class="w pad"><label for="paste" id="pastelabel">Backup link</label><input id="paste" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;margin-top:8px">
   <p id="found" role="status" style="margin-top:14px"></p>
   <div class="row" style="margin-top:18px"><button class="main" id="dorestore" disabled style="min-height:52px">Restore</button></div></div>
 </main>
@@ -199,6 +215,7 @@ function paint(el,html){
       else{const v=n.value;
         [...o.attributes].forEach(t=>n.hasAttribute(t.name)||o.removeAttribute(t.name));
         [...n.attributes].forEach(t=>o.getAttribute(t.name)===t.value||o.setAttribute(t.name,t.value));
+        if(n.type==='checkbox')o.checked=n.checked; // once tapped, a checkbox ignores its checked attribute
         sync(o,n);if(n.nodeName==='SELECT')o.value=v}});
     A.slice(B.length).forEach(o=>o.remove());
   };
@@ -212,12 +229,12 @@ const BARS=[
  {k:'std13',n:'Standard 1-inch',w:13,u:'lb'},
  {k:'smart',n:'Les Mills Smartbar',w:2.64,u:'kg',slots:3,cap:22.5}];
 const GROUPS=[
- ['lb','Pound plates',[100,55,45,35,25,15,10,5,2.5,1.25,1,.75,.5,.25]],
- ['kg','Kilo plates',[25,20,15,10,5,2.5,2,1.5,1.25,1,.5,.25]],
- ['sb','Les Mills Smartbar plates',[10,7.5,5,3.7,2.5,1]]];
+ ['lb','Pound plates',[100,55,45,35,25,15,10,5,2.5,1.25]],
+ ['kg','Kilo plates',[25,20,15,10,5,2.5,1.25]],
+ ['sb','Les Mills Smartbar plates',[5,2.5,1]]];
 const ANY=0, MANY=10;
 const TPL=[
- {n:'Commercial gym (pounds)',d:'45, 35 and 15 lb bars, plates from 45 lb down to 1 lb',bars:['oly45','oly35','tr15'],p:{'lb:45':0,'lb:35':0,'lb:25':0,'lb:10':0,'lb:5':0,'lb:2.5':0,'lb:1.25':0,'lb:1':0},u:'lb'},
+ {n:'Commercial gym (pounds)',d:'45, 35 and 15 lb bars, plates from 45 lb down to 2.5 lb',bars:['oly45','oly35','tr15'],p:{'lb:45':0,'lb:35':0,'lb:25':0,'lb:10':0,'lb:5':0,'lb:2.5':0},u:'lb'},
  {n:'Commercial gym (kilos)',d:'20 and 15 kg bars, plates from 25 kg down to 1.25 kg',bars:['kg20','kg15'],p:{'kg:25':0,'kg:20':0,'kg:15':0,'kg:10':0,'kg:5':0,'kg:2.5':0,'kg:1.25':0},u:'kg'},
  {n:'Home gym',d:'Standard 13 lb bar, plates from 25 lb down to 1.25 lb',bars:['std13'],p:{'lb:25':0,'lb:10':0,'lb:5':0,'lb:2.5':0,'lb:1.25':0},u:'lb'},
  {n:'Les Mills Smartbar',d:'Smartbar with one pair each of 5, 2.5 and 1 kg',bars:['smart'],p:{'sb:5':1,'sb:2.5':1,'sb:1':1}},
@@ -243,7 +260,9 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const here=()=>S.places.find(p=>p.id===S.place)||S.places[0];
 let editing=null; // the gym open on the Edit Gym page; it can differ from the one you're lifting at
 const edited=()=>S.places.find(p=>p.id===editing)||here();
-let adding=null; // while a new gym is being set up: what to put back if they return to the gym types
+let adding=null; // while a new gym is being set up: what to put back if they return to the gym templates
+let typing=null; // the plate list whose plus is open for typing: lb, kg or sb
+let chosen=null; // the template picked on the first page, as its place in TPL
 const undone=()=>{S.done={day:today(),set:[]}};
 
 /* Every load one side can hold, up to `top` kg, using the fewest plates for each.
@@ -327,22 +346,25 @@ function sets(){
 }
 
 /* Setup screens */
-const show=v=>{if(v!=='setup')editing=adding=null;$('x').hidden=v==='lift'||v==='start'&&!S.places.length||!!adding;document.body.className=$('x').hidden?'':'hasx';['lift','start','setup','backup','restore'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0);document.querySelector('meta[name=theme-color]').content=v==='lift'?'#22252b':'#174ea6';({lift,start,setup,backup,restore})[v]()};
+const show=v=>{typing=null;if(v!=='setup')editing=adding=null;if(v!=='start'&&v!=='setup')chosen=null;$('x').hidden=v==='lift'||v==='start'&&!S.places.length||!!adding;document.body.className=$('x').hidden?'':'hasx';['lift','start','setup','backup','restore'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0);document.querySelector('meta[name=theme-color]').content=v==='lift'?'#22252b':'#174ea6';({lift,start,setup,backup,restore})[v]()};
 function start(){
-  $('torestore1').hidden=!!S.places.length;
+  $('torestore1').hidden=!!S.places.length; $('custbar').hidden=chosen===null;
   paint($('tpl'),TPL.map((t,i)=>{let x=16;const d=Object.keys(t.p).map(plate).slice(0,4).map(p=>{const H=20+Math.sqrt(p.kg)*8,r=`<rect x="${x}" y="${32-H/2}" width="13" height="${H}" rx="3" fill="${look(p)[0]}" stroke="${look(p)[2]}" stroke-opacity="${look(p)[3]}"/>`;x+=15;return r}).join('');
-    return `<button data-i="${i}"><svg viewBox="0 0 84 64" aria-hidden="true"><rect y="29" width="84" height="6" rx="2" fill="var(--steel)"/>${d}</svg><span><b>${t.n}</b>${t.d}</span></button>`}).join(''));
+    return `<button data-i="${i}" aria-pressed="${i===chosen}"><svg viewBox="0 0 84 64" aria-hidden="true"><rect y="29" width="84" height="6" rx="2" fill="var(--steel)"/>${d}</svg><span><b>${t.n}</b>${t.d}</span><i>${TICK}</i></button>`}).join(''));
 }
+const plus=(id,title)=>{const u=id==='sb'?'kg':id;return typing===id
+  ?`<form class="own" data-own="${id}"><input class="disc" id="own" type="number" inputmode="decimal" min="0.1" max="200" step="any" autocomplete="off" aria-label="Weight in ${u}, to add to ${title}"><small aria-hidden="true">${u}</small><button>Add</button></form>`
+  :`<button class="disc plus" id="plus-${id}" data-plus="${id}" aria-label="Add a different weight to ${title}"><svg class="pm" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10M6 1v10"/></svg></button>`};
 function setup(){
   const g=edited(),f=document.activeElement&&document.activeElement.id;
   paint($('which'),gymList(g));
   if(f!=='name')$('name').value=g.name;
   const bars=[...BARS,...g.bars.filter(b=>!BARS.some(c=>c.k===b.k))];
-  paint($('barlist'),bars.map(b=>`<button id="b-${esc(b.k)}" data-b="${esc(b.k)}" aria-pressed="${g.bars.some(x=>x.k===b.k)}">${esc(barName(b))}</button>`).join(''));
+  paint($('barlist'),bars.map(b=>`<label><input type="checkbox" id="b-${esc(b.k)}" data-b="${esc(b.k)}"${g.bars.some(x=>x.k===b.k)?' checked':''}>${esc(barName(b))}</label>`).join(''));
   paint($('platelist'),GROUPS.map(([id,title,ws])=>{
     const all=[...new Set([...ws,...Object.keys(g.plates).map(plate).filter(p=>p.g===id).map(p=>p.w)])].sort((a,b)=>b-a);
     return `<h3>${title}</h3><div class="discs">${all.map(w=>{const key=id+':'+w,on=key in g.plates,p=plate(key),[c,t,e,,face]=look(p),n=g.plates[key];
-      return `<div><button class="disc" id="d-${key}" data-d="${key}" aria-pressed="${on}" style="--c:${face};--t:${t};--e:${e==='var(--ink)'?c:e}">${exact(w)}<small>${p.u}</small></button>${on?`<select id="n-${key}" data-n="${key}" aria-label="Pairs of ${exact(w)} ${p.u}"><option value="0">Plenty</option>${[1,2,3,4,5,6].map(i=>`<option value="${i}"${n===i?' selected':''}>${i} pair${i>1?'s':''}</option>`).join('')}</select>`:''}</div>`}).join('')}</div>`}).join(''));
+      return `<div><button class="disc" id="d-${key}" data-d="${key}" aria-pressed="${on}" style="--c:${face};--t:${t};--e:${e==='var(--ink)'?c:e}">${exact(w)}<small>${p.u}</small></button>${on?`<select id="n-${key}" data-n="${key}" aria-label="Pairs of ${exact(w)} ${p.u}"><option value="0">Plenty</option>${[1,2,3,4,5,6].map(i=>`<option value="${i}"${n===i?' selected':''}>${i} pair${i>1?'s':''}</option>`).join('')}</select>`:''}</div>`}).join('')}<div>${plus(id,title)}</div></div>`}).join(''));
   $('edithead').hidden=!!adding; $('newhead').hidden=$('gobar').hidden=!adding; $('nobar').hidden=!!g.bars.length||!!adding;
   $('go').disabled=!g.bars.length; $('go').textContent=g.bars.length?'Done':'Pick at least one bar';
   $('del').hidden=!!adding; sure(false);
@@ -351,7 +373,8 @@ function setup(){
 const sure=on=>{const b=$('del');b.classList.toggle('sure',on);b.textContent=on?`Tap again to delete ${edited().name}`:'Delete this gym';$('keep').hidden=!on};
 const changed=()=>{save();setup()};
 
-$('tpl').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const t=TPL[b.dataset.i];
+$('tpl').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;chosen=+b.dataset.i;start();b.scrollIntoView({block:'nearest'})};
+$('customize').onclick=()=>{const t=TPL[chosen];if(!t)return;
   const base=t.name||t.n;let name=base,i=2;while(S.places.some(p=>p.name===name))name=base+' '+i++;
   const bars=t.bars.map(k=>({...BARS.find(x=>x.k===k)}));
   const was={place:S.place,done:S.done,unit:S.unit};
@@ -364,15 +387,20 @@ $('x').onclick=()=>{
   if(!$('setup').hidden&&!edited().bars.length){$('nobar').scrollIntoView({block:'center'});return}
   editing=null;keepData();home()};
 const keepData=()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})};
-$('which').onchange=e=>{editing=e.target.value;$('name').value=edited().name;$('bn').value=$('bw').value=$('pw').value='';setup()};
+$('which').onchange=e=>{editing=e.target.value;$('name').value=edited().name;$('bn').value=$('bw').value='';typing=null;setup()};
 $('name').oninput=e=>{edited().name=e.target.value.trim()||'My gym';paint($('which'),gymList(edited()));save()};
-$('barlist').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const g=edited(),k=b.dataset.b;
+$('barlist').onchange=e=>{const k=e.target.dataset.b;if(!k)return;const g=edited();
   if(g.bars.some(x=>x.k===k))g.bars=g.bars.filter(x=>x.k!==k);else g.bars.push({...BARS.find(x=>x.k===k)});
   if(!g.bars.some(x=>x.k===g.bar))g.bar=g.bars[0]?g.bars[0].k:null;changed()};
 $('barform').onsubmit=e=>{e.preventDefault();const w=+$('bw').value;if(!(w>=0&&w<=200)||$('bw').value==='')return;const g=edited(),b={k:'c'+uid(),n:$('bn').value.trim()||'My bar',w,u:$('bu').value};g.bars.push(b);if(!g.bar)g.bar=b.k;$('bw').value=$('bn').value='';changed()};
-$('platelist').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const p=edited().plates,k=b.dataset.d;if(k in p)delete p[k];else p[k]=k.startsWith('sb')?1:ANY;changed()};
+const pairs=k=>k.startsWith('sb')?1:ANY; // Smartbars come with one pair of each
+$('platelist').onclick=e=>{const a=e.target.closest('[data-plus]');if(a){typing=a.dataset.plus;setup();$('own').focus();return}
+  const b=e.target.closest('[data-d]');if(!b)return;const p=edited().plates,k=b.dataset.d;typing=null;if(k in p)delete p[k];else p[k]=pairs(k);changed()};
 $('platelist').onchange=e=>{if(e.target.dataset.n){edited().plates[e.target.dataset.n]=+e.target.value;save()}};
-$('plateform').onsubmit=e=>{e.preventDefault();const w=+(+$('pw').value).toFixed(3);if(!(w>=.1&&w<=200))return;edited().plates[$('pu').value+':'+w]=ANY;$('pw').value='';changed()};
+$('platelist').onsubmit=e=>{e.preventDefault();const g=typing,w=+(+$('own').value).toFixed(3),k=g+':'+w,p=edited().plates;typing=null;
+  if(!w){setup();$('plus-'+g).focus({preventScroll:true});return} // nothing typed: just close
+  if(!(k in p))p[k]=pairs(k);changed();$('d-'+k).focus({preventScroll:true});$('d-'+k).scrollIntoView({block:'nearest'})};
+$('platelist').onkeydown=e=>{if(e.key==='Escape'&&typing){const g=typing;typing=null;setup();$('plus-'+g).focus({preventScroll:true})}};
 $('keep').onclick=()=>sure(false);
 $('del').onclick=()=>{if($('keep').hidden)return sure(true);
   const gone=edited(),was=here();S.places=S.places.filter(p=>p!==gone);if(gone===was){S.place=S.places[0]?S.places[0].id:null;undone()}editing=null;save();home()};
@@ -451,7 +479,7 @@ $('paste').oninput=check;
 $('torestore1').onclick=()=>{back=home;show('restore')};
 $('torestore2').onclick=()=>{back=()=>show('backup');show('restore')};
 $('dorestore').onclick=()=>{if(got){S=got;save();home()}};
-if(framed){$('copy').textContent='Copy backup code';$('bkhelp').textContent=$('bkhelp').textContent.replace('link','code')}
+if(framed){$('copy').textContent='Copy backup code';$('pastelabel').textContent='Backup code';$('bkhelp').textContent=$('bkhelp').textContent.replace('link','code')}
 $('copy').onclick=async()=>{
   const text=framed?pack():location.href.split('#')[0]+'#'+pack(),box=$('bktext');let ok=true;
   try{await navigator.clipboard.writeText(text)}catch(e){ok=false}
