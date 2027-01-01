@@ -137,6 +137,9 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 .own .disc::-webkit-inner-spin-button{appearance:none}
 .own small{position:absolute;top:2.75rem;font-size:.8125rem;line-height:1.1;pointer-events:none}
 .own button{width:4.875rem;padding:0}
+#units{max-width:24rem;margin-top:8px}
+#units button{flex:1;border:1px solid var(--line);background:none}#units button+button{border-left:0}
+#units [aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
 #barlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));column-gap:24px;margin-top:8px}
 #barlist label{display:flex;align-items:center;gap:12px;min-height:48px;padding-block:6px;cursor:pointer;touch-action:manipulation}
 #barlist input{appearance:none;-webkit-appearance:none;flex:none;width:1.75rem;height:1.75rem;min-height:0;margin:0;padding:0;border:2px solid var(--soft);border-radius:7px;cursor:pointer}
@@ -170,6 +173,7 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
   <div class="band"><div class="w which" id="edithead"><h1><label for="which">Edit Gym:</label></h1><select id="which"></select></div><div class="w" id="newhead"><button id="back" class="link"><span aria-hidden="true">‹</span> Choose a different gym template</button><h1>Set up your gym</h1><p style="margin-top:8px">Select ALL the equipment available at this location</p></div></div>
   <div class="w" style="padding-bottom:32px">
     <h2><label for="name">Gym name</label></h2><input id="name" maxlength="40" style="width:100%;margin-top:8px" autocomplete="off">
+    <h2 id="unitlabel">Units</h2><div class="seg" id="units" role="group" aria-labelledby="unitlabel"><button data-u="lb">Pounds</button><button data-u="kg">Kilos</button></div>
     <h2>Bars</h2><p id="nobar" role="alert" hidden>Pick at least one bar to use this gym.</p><div id="barlist" role="group" aria-label="Bars"></div>
     <button id="plus-bar"><i><svg class="pm" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10M6 1v10"/></svg></i>Add a different bar</button>
     <form class="row opts" id="barform" aria-label="Add a different bar" hidden><input id="bn" maxlength="24" placeholder="Nickname (optional)" aria-label="Bar nickname, optional" autocomplete="off" style="flex:1 1 100%"><input id="bw" aria-label="Bar weight" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="Weight" style="flex:1 1 6rem"><select id="bu" aria-label="Bar unit"><option>lb</option><option>kg</option></select><button style="flex:1 1 5rem">Add</button></form>
@@ -257,11 +261,16 @@ const COLORS={
 const OURS=['purple','orange','teal','brown','pink']; // plates someone adds themselves
 const look=p=>{const [c,t,e,on]=C[p.g==='sb'?'smartbar':COLORS[p.u][p.w]||OURS[Math.round(p.w*4)%5]];return[c,t,e||'var(--ink)',e?1:.35,on||c]};
 
+/* A gym's unit decides which bars and plates the Edit Gym page offers. For a gym saved without one, go by what it has most of. */
+const guess=(p,or)=>{let n=0;const add=u=>{n+=u==='lb'?1:-1};
+  p.bars.forEach(b=>b.k==='smart'||add(b.u));Object.keys(p.plates).forEach(k=>k.startsWith('sb')||add(plate(k).u));return n>0?'lb':n<0?'kg':or};
+
 /* Saved state */
 const fresh=()=>({v:1,places:[],place:null,unit:'lb',max:100,pcts:[60,70,80,90],open:true,done:{day:'',set:[]}});
 let S=fresh();
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.v===1&&Array.isArray(o.places))S=Object.assign(fresh(),o)}catch(e){}
 S.places.forEach(p=>p.bars.forEach(b=>{if(b.n==='My')b.n='My bar'})); // bars added before nicknames
+S.places.forEach(p=>{if(p.unit!=='lb'&&p.unit!=='kg')p.unit=guess(p,S.unit)});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const here=()=>S.places.find(p=>p.id===S.place)||S.places[0];
 let editing=null; // the gym open on the Edit Gym page; it can differ from the one you're lifting at
@@ -269,6 +278,7 @@ const edited=()=>S.places.find(p=>p.id===editing)||here();
 let adding=null; // while a new gym is being set up: what to put back if they return to the gym templates
 let typing=null; // the list whose plus is open for typing: bar, lb, kg or sb
 let chosen=null; // the template picked on the first page, as its place in TPL
+let stay=new Set(); // bars and plates in the other unit that were selected on this visit: unticking one doesn't make it vanish
 const undone=()=>{S.done={day:today(),set:[]}};
 
 /* Every load one side can hold, up to `top` kg, using the fewest plates for each.
@@ -352,7 +362,7 @@ function sets(){
 }
 
 /* Setup screens */
-const show=v=>{typing=null;if(v!=='setup')editing=adding=null;if(v!=='start'&&v!=='setup')chosen=null;$('x').hidden=v==='lift'||v==='start'&&!S.places.length||!!adding;document.body.className=$('x').hidden?'':'hasx';['lift','start','setup','backup','restore'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0);document.querySelector('meta[name=theme-color]').content=v==='lift'?'#22252b':'#174ea6';({lift,start,setup,backup,restore})[v]()};
+const show=v=>{typing=null;stay.clear();if(v!=='setup')editing=adding=null;if(v!=='start'&&v!=='setup')chosen=null;$('x').hidden=v==='lift'||v==='start'&&!S.places.length||!!adding;document.body.className=$('x').hidden?'':'hasx';['lift','start','setup','backup','restore'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0);document.querySelector('meta[name=theme-color]').content=v==='lift'?'#22252b':'#174ea6';({lift,start,setup,backup,restore})[v]()};
 function start(){
   $('torestore1').hidden=!!S.places.length; $('custbar').hidden=chosen===null;
   paint($('tpl'),TPL.map((t,i)=>{let x=16;const d=Object.keys(t.p).map(plate).slice(0,4).map(p=>{const H=20+Math.sqrt(p.kg)*8,r=`<rect x="${x}" y="${32-H/2}" width="13" height="${H}" rx="3" fill="${look(p)[0]}" stroke="${look(p)[2]}" stroke-opacity="${look(p)[3]}"/>`;x+=15;return r}).join('');
@@ -365,13 +375,19 @@ function setup(){
   const g=edited(),f=document.activeElement&&document.activeElement.id;
   paint($('which'),gymList(g));
   if(f!=='name')$('name').value=g.name;
-  const bars=[...BARS,...g.bars.filter(b=>!BARS.some(c=>c.k===b.k))];
+  ['lb','kg'].forEach(u=>document.querySelector(`#units [data-u=${u}]`).setAttribute('aria-pressed',g.unit===u));
+  g.bars.forEach(b=>stay.add(b.k)); Object.keys(g.plates).forEach(k=>stay.add(k));
+  const bars=[...BARS.filter(b=>b.k==='smart'||b.u===g.unit||stay.has(b.k)),...g.bars.filter(b=>!BARS.some(c=>c.k===b.k))];
   paint($('barlist'),bars.map(b=>`<label><input type="checkbox" id="b-${esc(b.k)}" data-b="${esc(b.k)}"${g.bars.some(x=>x.k===b.k)?' checked':''}>${esc(barName(b))}</label>`).join(''));
   $('plus-bar').hidden=typing==='bar'; $('barform').hidden=typing!=='bar';
-  paint($('platelist'),GROUPS.map(([id,title,ws])=>{
-    const all=[...new Set([...ws,...Object.keys(g.plates).map(plate).filter(p=>p.g===id).map(p=>p.w)])].sort((a,b)=>b-a);
+  /* The gym's own unit first, then whatever is selected in the other one. Smartbar plates fit nothing else, so they come with the bar. */
+  const main=id=>id===g.unit||id==='sb'&&g.bars.some(b=>b.k==='smart');
+  paint($('platelist'),[...GROUPS].sort((a,b)=>(b[0]===g.unit)-(a[0]===g.unit)).map(([id,title,ws])=>{
+    if(id==='sb'&&!main(id))return'';
+    const all=[...new Set([...ws.filter(w=>main(id)||stay.has(id+':'+w)),...Object.keys(g.plates).map(plate).filter(p=>p.g===id).map(p=>p.w)])].sort((a,b)=>b-a);
+    if(!all.length)return'';
     return `<h3>${title}</h3><div class="discs">${all.map(w=>{const key=id+':'+w,on=key in g.plates,p=plate(key),[c,t,e,,face]=look(p),n=g.plates[key];
-      return `<div><button class="disc" id="d-${key}" data-d="${key}" aria-pressed="${on}" style="--c:${face};--t:${t};--e:${e==='var(--ink)'?c:e}">${exact(w)}<small>${p.u}</small></button>${on?`<select id="n-${key}" data-n="${key}" aria-label="Pairs of ${exact(w)} ${p.u}"><option value="0">Plenty</option>${[1,2,3,4,5,6].map(i=>`<option value="${i}"${n===i?' selected':''}>${i} pair${i>1?'s':''}</option>`).join('')}</select>`:''}</div>`}).join('')}<div>${plus(id,title)}</div></div>`}).join(''));
+      return `<div><button class="disc" id="d-${key}" data-d="${key}" aria-pressed="${on}" style="--c:${face};--t:${t};--e:${e==='var(--ink)'?c:e}">${exact(w)}<small>${p.u}</small></button>${on?`<select id="n-${key}" data-n="${key}" aria-label="Pairs of ${exact(w)} ${p.u}"><option value="0">Plenty</option>${[1,2,3,4,5,6].map(i=>`<option value="${i}"${n===i?' selected':''}>${i} pair${i>1?'s':''}</option>`).join('')}</select>`:''}</div>`}).join('')}${main(id)?`<div>${plus(id,title)}</div>`:''}</div>`}).join(''));
   $('edithead').hidden=!!adding; $('newhead').hidden=$('gobar').hidden=!adding; $('nobar').hidden=!!g.bars.length||!!adding;
   $('go').disabled=!g.bars.length; $('go').textContent=g.bars.length?'Done':'Pick at least one bar';
   $('del').hidden=!!adding; sure(false);
@@ -386,7 +402,7 @@ $('customize').onclick=()=>{const t=TPL[chosen];if(!t)return;
   const bars=t.bars.map(k=>({...BARS.find(x=>x.k===k)}));
   const was={place:S.place,done:S.done,unit:S.unit};
   if(!S.places.length&&t.u&&t.u!==S.unit)S.unit=t.u;
-  const p={id:uid(),name,bars,bar:bars[0]?bars[0].k:null,plates:{...t.p}};S.places.push(p);S.place=p.id;undone();save();adding={...was,id:p.id};show('setup')};
+  const p={id:uid(),name,bars,bar:bars[0]?bars[0].k:null,plates:{...t.p},unit:t.u||S.unit};S.places.push(p);S.place=p.id;undone();save();adding={...was,id:p.id};show('setup')};
 $('back').onclick=()=>{S.places=S.places.filter(p=>p.id!==adding.id);S.place=adding.place;S.done=adding.done;S.unit=adding.unit;save();show('start')};
 /* Leaving a screen. Everything is already saved as you go, so closing never loses anything. */
 $('x').onclick=()=>{
@@ -394,14 +410,15 @@ $('x').onclick=()=>{
   if(!$('setup').hidden&&!edited().bars.length){$('nobar').scrollIntoView({block:'center'});return}
   editing=null;keepData();home()};
 const keepData=()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})};
-$('which').onchange=e=>{editing=e.target.value;$('name').value=edited().name;typing=null;setup()};
+$('which').onchange=e=>{editing=e.target.value;$('name').value=edited().name;typing=null;stay.clear();setup()};
+$('units').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;edited().unit=b.dataset.u;typing=null;stay.clear();changed()};
 $('name').oninput=e=>{edited().name=e.target.value.trim()||'My gym';paint($('which'),gymList(edited()));save()};
-$('barlist').onchange=e=>{const k=e.target.dataset.b;if(!k)return;const g=edited();
+$('barlist').onchange=e=>{const k=e.target.dataset.b;if(!k)return;const g=edited();if(typing==='sb')typing=null;
   if(g.bars.some(x=>x.k===k))g.bars=g.bars.filter(x=>x.k!==k);else g.bars.push({...BARS.find(x=>x.k===k)});
   if(!g.bars.some(x=>x.k===g.bar))g.bar=g.bars[0]?g.bars[0].k:null;changed()};
 const need=()=>{$('bw').required=!!$('bn').value.trim()}; // a nickname alone isn't a bar
 $('bn').oninput=need;
-$('plus-bar').onclick=()=>{typing='bar';$('bn').value=$('bw').value='';$('bu').value=S.unit;need();setup();$('barform').scrollIntoView({block:'nearest'});$('bn').focus({preventScroll:true})};
+$('plus-bar').onclick=()=>{typing='bar';$('bn').value=$('bw').value='';$('bu').value=edited().unit;need();setup();$('barform').scrollIntoView({block:'nearest'});$('bn').focus({preventScroll:true})};
 const shut=()=>{typing=null;setup();$('plus-bar').focus({preventScroll:true})};
 $('barform').onkeydown=e=>{if(e.key==='Escape')shut()};
 $('barform').onsubmit=e=>{e.preventDefault();if($('bw').value==='')return shut();const w=+$('bw').value;if(!(w>=0&&w<=200))return;
@@ -441,6 +458,7 @@ $('sets').onclick=e=>{const a=e.target.closest('[data-to]');if(a){if(a.dataset.t
    sent to the server. Each gym= starts a new gym, and the bars and plates after it are that gym's:
      #backup&gym=Garage&bars=Standard+1-inch-13lb,My+bar-20lb&plates=25lb,10lb-2pairs&gym=Work&...&units=lb
    No pair count means plenty. bar= (picked bar) and current= (gym in use, from 1) only appear when it isn't the first.
+   gymunits= is a gym's Pounds or Kilos switch, and only appears when its bars and plates don't already say so.
    units= always comes last, so a link that got cut short is refused instead of restoring only some of it. */
 const home=()=>show(!S.places.length?'start':here().bars.length?'lift':'setup');
 const framed=window.top!==window; // inside another page the address isn't ours to link to, so copy only the code
@@ -455,6 +473,7 @@ function pack(){
     const i=p.bars.findIndex(b=>b.k===p.bar); if(i>0)out.push('bar='+barCode(p.bars[i]));
     const ps=Object.keys(p.plates).map(plate).sort((a,b)=>b.kg-a.kg);
     if(ps.length)out.push('plates='+ps.map(({key,g,w,u})=>{const n=p.plates[key];return(g==='sb'?'smartbar-':'')+w+u+(n?`-${n}pair${n>1?'s':''}`:'')}));
+    if(p.unit!==guess(p,S.unit))out.push('gymunits='+p.unit);
   });
   if(at>0)out.push('current='+(at+1));
   return[...out,'units='+S.unit].join('&');
@@ -472,10 +491,12 @@ function unpack(text){ // null unless every part checks out
       else if(k==='bar'){const w=readBar(v);p.bar=p.bars.find(b=>b.n===w.n&&b.w===w.w&&b.u===w.u).k}
       else if(k==='plates')v.split(',').forEach(c=>{const m=/^(smartbar-)?(\d+(?:\.\d+)?)(lb|kg)(?:-([1-6])pairs?)?$/.exec(dec(c));
         if(!m||!num(+m[2],.1,200)||(m[1]&&m[3]!=='kg'))throw 0; p.plates[(m[1]?'sb':m[3])+':'+ +m[2]]=+(m[4]||0)});
+      else if(k==='gymunits'){if(v!=='lb'&&v!=='kg')throw 0;p.unit=v}
       else if(k==='current')at=+v;
       else throw 0;
     });
     if(!places.length)return null;
+    places.forEach(p=>{p.unit=p.unit||guess(p,unit)});
     // today's max and percentages stay as they are; the unit only comes along into an empty app
     const swap=!S.places.length&&unit!==S.unit;
     return{...S,places,place:(places[at-1]||places[0]).id,done:{day:today(),set:[]},...(swap?{unit,max:fresh().max}:{})};
