@@ -9,9 +9,13 @@ Plain HTML, CSS and JavaScript. No build step, server or accounts.
 
 ## Good to know
 - Settings are saved in the browser (localStorage), separately on each device. On an iPhone, the home screen app and Safari keep separate settings, so add it to the home screen before setting up.
-- The lifting screen has a Copy backup link at the bottom. It saves your gyms, not your max or percentages. Open the link to restore, or paste it under Restore a backup on the first screen, which shows when no gyms are saved. In the iPhone home screen app, paste it, because links open in Safari.
+- To back up, choose Back up gym data in the gym menu, then Copy backup link. It saves your gyms, not your max or percentages. Open the link to restore, or paste it under Restore a backup, which is on that same screen and on the first screen when no gyms are saved. In the iPhone home screen app, paste it, because links open in Safari.
+- The backup link is plain text, such as `#backup&gym=Garage&bars=Standard+1-inch-13lb&plates=25lb,10lb-2pairs&units=lb`. Each `gym=` starts another gym, a plate with no pair count means plenty, and `units=` must come last, which is how the app spots a link that was cut short.
 - After one online visit it works offline.
 - Bars, plates and starting setups are the lists at the top of the script in `index.html`.
+- Each set starts from the loadable weight closest to the target, unless one within 1% of the target saves at least 2 plates a side. With a 405 lb max on a 45 lb bar, 60% is 243 lb, which would load 45 + 25 + 25 + 1 + 1 + 1 + 1 on each side, so it starts at 45 + 45 + 10 for 245 lb. The + and − buttons still reach the exact weight. It is a percentage so that light lifts, where a pound or two matters, stay within a fraction of a pound. To change it, edit `EASY` in `index.html` (0 always gives the closest weight).
+- When two loads use the same number of plates, the one with the bigger plates wins (45 + 45 + 45 + 5, not four 35s). Sets then tend to share their inner plates, so going up mostly means adding or swapping the outer ones. Each set is still worked out on its own, so changing one never rearranges another.
+- Text follows the phone's text size setting, up to double. On narrow screens or with larger text, each set puts its target on its own line above the bar. Use `rem` for any new text sizes so this keeps working.
 - The font is Barlow Condensed (see `FONT-LICENSE.txt`).
 
 ## Ideas for later

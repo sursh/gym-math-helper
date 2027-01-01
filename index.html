@@ -32,6 +32,7 @@ h1{font-size:2.25rem}h2{font-size:1.625rem}p{margin:0}
 .w{--side:clamp(16px,16px + (100vw - 375px)*.3,28px);max-width:784px;margin:auto;padding-inline:var(--side)}
 button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:8px}
 button{cursor:pointer;border:0;background:var(--fill);padding:0 14px;touch-action:manipulation}
+textarea{font:inherit;color:inherit;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:10px;overflow-wrap:anywhere}
 input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:var(--bg);padding:0 10px}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px #14161a}
 .main{background:var(--sun);color:#14161a;font-weight:650}
@@ -153,7 +154,7 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
   <div class="w pad">
     <p id="bkhelp">Your gyms are saved in this browser only. Keep a backup link in your notes in case they get cleared.</p>
     <button id="copy" class="main" style="margin-top:16px;min-height:52px">Copy backup link</button>
-    <p id="copied" role="status" style="margin-top:12px" hidden></p><input id="bktext" readonly aria-label="Your backup" style="width:100%;margin-top:8px" hidden>
+    <p id="copied" role="status" style="margin-top:12px" hidden></p><textarea id="bktext" readonly rows="5" aria-label="Your backup" style="width:100%;margin-top:8px" hidden></textarea>
     <h2 style="margin-top:36px">Already have a backup?</h2>
     <button id="torestore2" style="margin-top:12px">Restore a backup</button>
     <div style="margin-top:36px;padding-top:20px;border-top:1px solid var(--line)"><button id="bkdone">Done</button></div>
@@ -350,28 +351,48 @@ $('pcform').onsubmit=e=>{e.preventDefault();const p=+(+$('pc').value).toFixed(1)
 $('sets').onclick=e=>{const a=e.target.closest('[data-to]');if(a){if(a.dataset.to){S.done.adj={...S.done.adj,[a.dataset.for]:+a.dataset.to};save();sets();$(a.id).focus({preventScroll:true})}return}
   const b=e.target.closest('[data-t]');if(!b)return;const p=+b.dataset.t,d=S.done.set;S.done={...S.done,day:today(),set:d.includes(p)?d.filter(x=>x!==p):[...d,p]};save();sets();$('t'+p).focus({preventScroll:true})};
 
-/* Backup: everything needed to rebuild the setup, packed into a link's #backup= part.
-   That part of an address is never sent to the server. */
+/* Backup: everything needed to rebuild the setup, as a link people can read. That part of an address is never
+   sent to the server. Each gym= starts a new gym, and the bars and plates after it are that gym's:
+     #backup&gym=Garage&bars=Standard+1-inch-13lb,My+bar-20lb&plates=25lb,10lb-2pairs&gym=Work&...&units=lb
+   No pair count means plenty. bar= (picked bar) and current= (gym in use, from 1) only appear when it isn't the first.
+   units= always comes last, so a link that got cut short is refused instead of restoring only some of it. */
 const home=()=>show(!S.places.length?'start':here().bars.length?'lift':'setup');
 const framed=window.top!==window; // inside another page the address isn't ours to link to, so copy only the code
 const num=(x,lo,hi)=>typeof x==='number'&&x>=lo&&x<=hi;
+const enc=t=>encodeURIComponent(t).replace(/%20/g,'+').replace(/['*]/g,c=>'%'+c.charCodeAt(0).toString(16)),dec=t=>decodeURIComponent(t.replace(/\+/g,' '));
+const barCode=b=>enc(b.n)+'-'+exact(b.w)+b.u;
 function pack(){
-  const o={v:1,u:S.unit,i:Math.max(0,S.places.indexOf(here())),p:S.places.map(p=>[p.name,p.bars.map(b=>BARS.some(c=>c.k===b.k)?b.k:[b.n,b.w,b.u]),p.bars.findIndex(b=>b.k===p.bar),p.plates])};
-  return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const at=S.places.indexOf(here()),out=['backup'];
+  S.places.forEach(p=>{
+    out.push('gym='+enc(p.name));
+    if(p.bars.length)out.push('bars='+p.bars.map(barCode));
+    const i=p.bars.findIndex(b=>b.k===p.bar); if(i>0)out.push('bar='+barCode(p.bars[i]));
+    const ps=Object.keys(p.plates).map(plate).sort((a,b)=>b.kg-a.kg);
+    if(ps.length)out.push('plates='+ps.map(({key,g,w,u})=>{const n=p.plates[key];return(g==='sb'?'smartbar-':'')+w+u+(n?`-${n}pair${n>1?'s':''}`:'')}));
+  });
+  if(at>0)out.push('current='+(at+1));
+  return[...out,'units='+S.unit].join('&');
 }
 function unpack(text){ // null unless every part checks out
   try{
-    const t=text.replace(/\s/g,'').split('backup=').pop().replace(/-/g,'+').replace(/_/g,'/');
-    const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0))));
-    if(o.v!==1||!['lb','kg'].includes(o.u)||!o.p.length)return null;
-    const places=o.p.map(([name,bs,bi,pl])=>{
-      const bars=bs.map(b=>{if(typeof b==='string')return{...BARS.find(c=>c.k===b)};if(!num(b[1],0,200)||!['lb','kg'].includes(b[2]))throw 0;return{k:'c'+uid(),n:b[0]==='My'?'My bar':String(b[0]).slice(0,40),w:b[1],u:b[2]}});
-      if(bars.some(b=>!b.k))throw 0; const plates={};
-      Object.entries(pl).forEach(([k,n])=>{if(!/^(lb|kg|sb):\d+(\.\d+)?$/.test(k)||!num(plate(k).w,.1,200)||!Number.isInteger(n)||n<0||n>6)throw 0;plates[k]=n});
-      return{id:uid(),name:String(name).slice(0,40)||'My gym',bars,bar:(bars[bi]||bars[0]||{k:null}).k,plates}});
+    const t=text.replace(/\s*[\r\n]+\s*/g,'').trim(),parts=t.slice(t.indexOf('gym=')).split('&').map(x=>{const i=x.indexOf('=');return[x.slice(0,i),x.slice(i+1)]});
+    const [last,unit]=parts.pop(); if(last!=='units'||!['lb','kg'].includes(unit))return null;
+    const places=[]; let at=1,p;
+    const readBar=c=>{const m=/^(.+)-(\d+(?:\.\d+)?)(lb|kg)$/.exec(dec(c)); if(!m||!num(+m[2],0,200))throw 0;
+      const b={n:m[1].slice(0,40),w:+m[2],u:m[3]},own=BARS.find(x=>x.n===b.n&&x.w===b.w&&x.u===b.u); return own?{...own}:{k:'c'+uid(),...b}};
+    parts.forEach(([k,v])=>{
+      if(k==='gym')places.push(p={id:uid(),name:dec(v).trim().slice(0,40)||'My gym',bars:[],bar:null,plates:{}});
+      else if(k==='bars'){p.bars=v.split(',').map(readBar);p.bar=p.bars[0].k}
+      else if(k==='bar'){const w=readBar(v);p.bar=p.bars.find(b=>b.n===w.n&&b.w===w.w&&b.u===w.u).k}
+      else if(k==='plates')v.split(',').forEach(c=>{const m=/^(smartbar-)?(\d+(?:\.\d+)?)(lb|kg)(?:-([1-6])pairs?)?$/.exec(dec(c));
+        if(!m||!num(+m[2],.1,200)||(m[1]&&m[3]!=='kg'))throw 0; p.plates[(m[1]?'sb':m[3])+':'+ +m[2]]=+(m[4]||0)});
+      else if(k==='current')at=+v;
+      else throw 0;
+    });
+    if(!places.length)return null;
     // today's max and percentages stay as they are; the unit only comes along into an empty app
-    const swap=!S.places.length&&o.u!==S.unit;
-    return{...S,places,place:(places[o.i]||places[0]).id,done:{day:today(),set:[]},...(swap?{unit:o.u,max:fresh().max}:{})};
+    const swap=!S.places.length&&unit!==S.unit;
+    return{...S,places,place:(places[at-1]||places[0]).id,done:{day:today(),set:[]},...(swap?{unit,max:fresh().max}:{})};
   }catch(e){return null}
 }
 function backup(){$('copied').hidden=$('bktext').hidden=true}
@@ -389,14 +410,14 @@ $('norestore').onclick=()=>back();
 $('dorestore').onclick=()=>{if(got){S=got;save();home()}};
 if(framed){$('copy').textContent='Copy backup code';$('bkhelp').textContent=$('bkhelp').textContent.replace('link','code')}
 $('copy').onclick=async()=>{
-  const text=framed?pack():location.href.split('#')[0]+'#backup='+pack(),box=$('bktext');let ok=true;
+  const text=framed?pack():location.href.split('#')[0]+'#'+pack(),box=$('bktext');let ok=true;
   try{await navigator.clipboard.writeText(text)}catch(e){ok=false}
   box.value=text;box.hidden=$('copied').hidden=false;
   $('copied').textContent=ok?'Copied. It covers all your gyms. Make a new one if you change them.':"Couldn't copy it for you. Copy the text below.";
   if(!ok){box.focus();box.select()}
 };
 function fromLink(){
-  if(!location.hash.startsWith('#backup='))return false;
+  if(!location.hash.startsWith('#backup&'))return false;
   const t=location.hash;history.replaceState(null,'',location.pathname+location.search);
   const o=unpack(t);if(o&&!S.places.length){S=o;save();return false}
   back=home;show('restore');$('paste').value=t.slice(8);check();return true;
