@@ -118,7 +118,7 @@ input,select{font-size:max(16px,1rem);border:1px solid var(--line);background:va
 .discs{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.875rem,1fr));gap:14px 8px;margin:12px 0 8px}
 .discs>div{display:grid;gap:6px;justify-items:center;align-content:start}
 .disc{width:4.5rem;height:4.5rem;border-radius:50%;padding:0;border:2px solid var(--line);background:none;font:700 1.4375rem/1 var(--num)}
-.disc[aria-pressed=true]{background:var(--c);color:var(--t);border-color:var(--c);box-shadow:inset 0 0 0 5px var(--c),inset 0 0 0 6px color-mix(in srgb,var(--t) 45%,transparent)}
+.disc[aria-pressed=true]{background:var(--c);color:var(--t);border-color:var(--e);box-shadow:inset 0 0 0 5px var(--c),inset 0 0 0 6px color-mix(in srgb,var(--t) 45%,transparent)}
 .disc small{display:block;font:500 0.8125rem/1.1 system-ui,sans-serif}
 .discs select{width:4.875rem;font-size:max(16px,1rem);padding:0 4px}
 #setup h2{margin:32px 0 4px}#setup h3{font-size:1rem;margin:20px 0 0}
@@ -197,8 +197,15 @@ const TPL=[
  {n:'Start empty',name:'My gym',d:'Pick everything yourself',bars:[],p:{}}];
 
 const plate=key=>{const [g,w]=key.split(':'),u=g==='sb'?'kg':g;return{key,g,w:+w,u,kg:kg(+w,u)}};
-const look=p=>{const k=p.kg; // big plates follow competition colours; none is grey, so none blends into the bar
- return k>23?['#c9252d','#fff']:k>18?['#1d57b5','#fff']:k>14?['#f2b90c','#14161a']:k>9?['#23804a','#fff']:k>6?['#5d4796','#fff']:k>4?['#b5367c','#fff']:k>2?['#d8643a','#14161a']:k>1?['#3f7f93','#fff']:['#85573d','#fff']};
+/* Plate colours: [fill, number, edge, fill when selected on the Edit Gym page if white wouldn't stand out]. The first five are the ones gyms use; the rest are ours, for weights with no standard. */
+const C={red:['#c9252d','#fff'],blue:['#1d57b5','#fff'],yellow:['#f2b90c','#14161a'],green:['#23804a','#fff'],white:['#fafaf7','#14161a','#7c828b','#b4b8bf'],
+ purple:['#5d4796','#fff'],orange:['#e07a2f','#14161a'],teal:['#2b7f8c','#fff'],brown:['#85573d','#fff'],pink:['#b5367c','#fff'],
+ smartbar:['#232529','#fff','#d9303a']}; // every Smartbar plate is black with red accents
+const COLORS={
+ lb:{55:'red',45:'blue',35:'yellow',25:'green',10:'white',5:'blue',2.5:'green',1.25:'white', 100:'purple',15:'orange',1:'teal',.75:'brown',.5:'pink',.25:'orange'},
+ kg:{25:'red',20:'blue',15:'yellow',10:'green',5:'white',2.5:'red',2:'blue',1.5:'yellow',1:'green',.5:'white', 1.25:'purple',.25:'orange'}};
+const OURS=['purple','orange','teal','brown','pink']; // plates someone adds themselves
+const look=p=>{const [c,t,e,on]=C[p.g==='sb'?'smartbar':COLORS[p.u][p.w]||OURS[Math.round(p.w*4)%5]];return[c,t,e||'var(--ink)',e?1:.35,on||c]};
 
 /* Saved state */
 const fresh=()=>({v:1,places:[],place:null,unit:'lb',max:100,pcts:[60,70,80,90],open:true,done:{day:'',set:[]}});
@@ -257,8 +264,8 @@ function fit(lists){
 function pic(list,{W:wide,grip:GRIP,len}){
   const units=list.some(p=>p.u!==S.unit);
   const h=p=>Math.min(124,36+Math.sqrt(p.kg)*17); let x=GRIP+11,o='';
-  list.forEach(p=>{const H=h(p),W=wide(p),[c,t]=look(p);
-    o+=`<rect x="${x}" y="${80-H/2}" width="${W}" height="${H}" rx="6" fill="${c}" stroke="var(--ink)" stroke-opacity=".35"/><rect x="${x+W-5.5}" y="${83-H/2}" width="3" height="${H-6}" rx="1.5" opacity=".18"/><text x="${x+W/2}" y="${units?81:86.5}" text-anchor="middle" fill="${t}" font-size="18.5" font-weight="700" font-family="Barlow Condensed,Arial Narrow,sans-serif">${exact(p.w)}</text>`+(units?`<text x="${x+W/2}" y="95" text-anchor="middle" fill="${t}" font-size="14" font-family="system-ui,sans-serif">${p.u}</text>`:'');x+=W+2});
+  list.forEach(p=>{const H=h(p),W=wide(p),[c,t,e,eo]=look(p);
+    o+=`<rect x="${x}" y="${80-H/2}" width="${W}" height="${H}" rx="6" fill="${c}" stroke="${e}" stroke-opacity="${eo}"/><rect x="${x+W-5.5}" y="${83-H/2}" width="3" height="${H-6}" rx="1.5" opacity=".18"/><text x="${x+W/2}" y="${units?81:86.5}" text-anchor="middle" fill="${t}" font-size="18.5" font-weight="700" font-family="Barlow Condensed,Arial Narrow,sans-serif">${exact(p.w)}</text>`+(units?`<text x="${x+W/2}" y="95" text-anchor="middle" fill="${t}" font-size="14" font-family="system-ui,sans-serif">${p.u}</text>`:'');x+=W+2});
   const V=GRIP+9+len,T=Math.max(44,...list.map(h))+4;
   return `<svg viewBox="0 ${80-T/2} ${V} ${T}" style="width:${(V*1.3/16).toFixed(2)}rem" class="pic" role="img" aria-label="${list.length?'Each side: '+list.map(p=>exact(p.w)+' '+p.u).join(', '):'Just the bar'}"><rect x="0" y="76" width="${GRIP+4}" height="8" fill="var(--steel)"/><rect x="${GRIP+4}" y="73" width="${len+5}" height="14" rx="2.5" fill="var(--steel)"/><rect x="${GRIP}" y="64.5" width="9" height="31" rx="2.5" fill="var(--soft)"/>${o}</svg>`;
 }
@@ -295,7 +302,7 @@ function sets(){
 const show=v=>{if(v!=='setup')editing=null;['lift','start','setup','backup','restore'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0);document.querySelector('meta[name=theme-color]').content=v==='lift'?'#22252b':'#174ea6';({lift,start,setup,backup,restore})[v]()};
 function start(){
   $('cancel').hidden=!S.places.length;$('torestore1').hidden=!!S.places.length;
-  $('tpl').innerHTML=TPL.map((t,i)=>{let x=16;const d=Object.keys(t.p).map(plate).slice(0,4).map(p=>{const H=20+Math.sqrt(p.kg)*8,r=`<rect x="${x}" y="${32-H/2}" width="13" height="${H}" rx="3" fill="${look(p)[0]}"/>`;x+=15;return r}).join('');
+  $('tpl').innerHTML=TPL.map((t,i)=>{let x=16;const d=Object.keys(t.p).map(plate).slice(0,4).map(p=>{const H=20+Math.sqrt(p.kg)*8,r=`<rect x="${x}" y="${32-H/2}" width="13" height="${H}" rx="3" fill="${look(p)[0]}" stroke="${look(p)[2]}" stroke-opacity="${look(p)[3]}"/>`;x+=15;return r}).join('');
     return `<button data-i="${i}"><svg viewBox="0 0 84 64" aria-hidden="true"><rect y="29" width="84" height="6" rx="2" fill="var(--steel)"/>${d}</svg><span><b>${t.n}</b>${t.d}</span></button>`}).join('');
 }
 function setup(){
@@ -306,8 +313,8 @@ function setup(){
   $('barlist').innerHTML=bars.map(b=>`<button id="b-${esc(b.k)}" data-b="${esc(b.k)}" aria-pressed="${g.bars.some(x=>x.k===b.k)}">${esc(barName(b))}</button>`).join('');
   $('platelist').innerHTML=GROUPS.map(([id,title,ws])=>{
     const all=[...new Set([...ws,...Object.keys(g.plates).map(plate).filter(p=>p.g===id).map(p=>p.w)])].sort((a,b)=>b-a);
-    return `<h3>${title}</h3><div class="discs">${all.map(w=>{const key=id+':'+w,on=key in g.plates,p=plate(key),[c,t]=look(p),n=g.plates[key];
-      return `<div><button class="disc" id="d-${key}" data-d="${key}" aria-pressed="${on}" style="--c:${c};--t:${t}">${exact(w)}<small>${p.u}</small></button>${on?`<select id="n-${key}" data-n="${key}" aria-label="Pairs of ${exact(w)} ${p.u}"><option value="0">Plenty</option>${[1,2,3,4,5,6].map(i=>`<option value="${i}"${n===i?' selected':''}>${i} pair${i>1?'s':''}</option>`).join('')}</select>`:''}</div>`}).join('')}</div>`}).join('');
+    return `<h3>${title}</h3><div class="discs">${all.map(w=>{const key=id+':'+w,on=key in g.plates,p=plate(key),[c,t,e,,face]=look(p),n=g.plates[key];
+      return `<div><button class="disc" id="d-${key}" data-d="${key}" aria-pressed="${on}" style="--c:${face};--t:${t};--e:${e==='var(--ink)'?c:e}">${exact(w)}<small>${p.u}</small></button>${on?`<select id="n-${key}" data-n="${key}" aria-label="Pairs of ${exact(w)} ${p.u}"><option value="0">Plenty</option>${[1,2,3,4,5,6].map(i=>`<option value="${i}"${n===i?' selected':''}>${i} pair${i>1?'s':''}</option>`).join('')}</select>`:''}</div>`}).join('')}</div>`}).join('');
   $('go').disabled=!g.bars.length; $('go').textContent=g.bars.length?'Done editing':'Pick at least one bar';
   $('del').textContent='Delete this gym'; delete $('del').dataset.sure;
   if(f&&$(f))$(f).focus({preventScroll:true});
